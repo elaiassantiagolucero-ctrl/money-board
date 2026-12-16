@@ -309,6 +309,8 @@ body::after { content: ""; position: fixed; z-index: -1; width: 70vmax; height: 
   .motion .bar:hover, .motion .seg button:hover, .tabbar button:hover { color: var(--text); }
   .motion .tabbar button:hover svg { transform: translateY(-3px); }
 }
+/* Focus rings are for keyboard use. They show after Tab is pressed and go away on a tap or click, so opening Settings no longer draws a box around Done. */
+html:not(.keys) :focus-visible { outline: none !important; }
 </style>
 </head>
 <body>
@@ -700,7 +702,9 @@ document.querySelectorAll(".tile, .heat div, .nudges li").forEach(function (t, i
 </script>
 <script>
 // Settings sheet: pages that push in, like the iPhone Settings app. Every edit is saved to this browser's storage at once; Done redraws the board.
-var VERSION = 15;
+var VERSION = 16;
+addEventListener("keydown", function (e) { if (e.key === "Tab") document.documentElement.classList.add("keys"); });
+addEventListener("pointerdown", function () { document.documentElement.classList.remove("keys"); });
 (function () {
   var dlg = $("settings"), form = $("setForm"), dirty = false, warned = false;
   function field(name, label, min) {
