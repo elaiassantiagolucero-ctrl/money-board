@@ -456,7 +456,7 @@ a.addrow { display: flex; align-items: center; justify-content: center; text-dec
           <button type="button" class="field bankbtn" id="bankSync">Update now</button>
           <button type="button" class="field destructive" id="bankDrop">Disconnect</button>
         </div>
-        <p class="sub note">Wallet updates by itself when you open it, at most every 4 hours. Disconnect erases the key and your bank numbers from this phone. To shut the link off completely, also remove this app inside SimpleFIN Bridge.</p>
+        <p class="sub note">Wallet updates by itself when you open it, at most once an hour. Disconnect erases the key and your bank numbers from this phone. To shut the link off completely, also remove this app inside SimpleFIN Bridge.</p>
       </div>
       <p class="sub note" id="bankMsg" role="status"></p>
     </section>
@@ -754,7 +754,7 @@ document.querySelectorAll(".tile, .heat div, .nudges li").forEach(function (t, i
 </script>
 <script>
 // Settings sheet: pages that push in, like the iPhone Settings app. Every edit is saved to this browser's storage at once; Done redraws the board.
-var VERSION = 20;
+var VERSION = 21;
 addEventListener("keydown", function (e) { if (e.key === "Tab") document.documentElement.classList.add("keys"); });
 addEventListener("pointerdown", function () { document.documentElement.classList.remove("keys"); });
 (function () {
@@ -901,7 +901,7 @@ addEventListener("pointerdown", function () { document.documentElement.classList
     if (!confirm("Erase the bank key and your bank numbers from this phone?")) return;
     localStorage.removeItem(BKEY); location.reload();
   });
-  if (bank && Date.now() - (bank.tried || 0) > 4 * 36e5) { // SimpleFIN allows about 24 pulls a day; this stays far under
+  if (bank && Date.now() - (bank.tried || 0) > 36e5) { // once an hour at most: SimpleFIN allows about 24 pulls a day, and nobody opens the app every hour around the clock
     bank.tried = Date.now();
     try { localStorage.setItem(BKEY, JSON.stringify(bank)); } catch (e) {}
     bankPull(bank).then(function () { if (!dlg.open && !document.querySelector(".editing")) location.reload(); }).catch(function () {}); // quiet: the Bank page's Update now shows the reason
