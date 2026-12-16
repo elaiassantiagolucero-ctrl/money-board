@@ -338,7 +338,7 @@ a.addrow { display: flex; align-items: center; justify-content: center; text-dec
   <section class="panel" data-in="home" aria-label="My cards">
     <div class="cardhead"><h2>My cards</h2><span class="chip bankchip">Sample</span></div>
     <div class="stack" id="stack"></div>
-    <a class="addrow" href="https://app.chime.com/" target="_blank" rel="noopener">Move money in Chime</a>
+    <a class="addrow" href="https://app.chime.com/link/home" target="_blank" rel="noopener">Move money in Chime</a>
     <p class="sub">Wallet can only look at your accounts. Moving money happens in Chime itself.</p>
   </section>
 
@@ -754,7 +754,7 @@ document.querySelectorAll(".tile, .heat div, .nudges li").forEach(function (t, i
 </script>
 <script>
 // Settings sheet: pages that push in, like the iPhone Settings app. Every edit is saved to this browser's storage at once; Done redraws the board.
-var VERSION = 19;
+var VERSION = 20;
 addEventListener("keydown", function (e) { if (e.key === "Tab") document.documentElement.classList.add("keys"); });
 addEventListener("pointerdown", function () { document.documentElement.classList.remove("keys"); });
 (function () {
