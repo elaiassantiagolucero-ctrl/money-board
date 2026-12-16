@@ -90,7 +90,7 @@ h2 { font: 600 13px/1.2 var(--body); letter-spacing: .08em; text-transform: uppe
 .skyline i { flex: 1; background: linear-gradient(#202836, var(--bg)); border-top: 1px solid #4a586c; border-radius: 3px 3px 0 0; }
 .mirror { position: relative; height: 58px; overflow: hidden; transform: scaleY(-1); opacity: .35; filter: blur(2px); -webkit-mask-image: linear-gradient(to top, #000, transparent 75%); mask-image: linear-gradient(to top, #000, transparent 75%); }
 .mirror span { position: absolute; left: 0; bottom: 0; }
-/* Motion: scroll drives it. Sections settle and fill in as they enter view; hero layers drift at different speeds. */
+/* Motion: scroll drives it. Sections settle and fill in as they enter view. */
 .motion #balance { animation: emerge 1s cubic-bezier(.32,.72,0,1) both; }
 .motion .skyline i { animation: grow .8s cubic-bezier(.32,.72,0,1) both; animation-delay: calc(var(--i, 0) * 50ms); transform-origin: bottom; }
 .motion .panel { transition: transform .7s cubic-bezier(.32,.72,0,1), opacity .7s ease-out; }
@@ -217,7 +217,7 @@ main { padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
   </section>
 
   <p class="foot" id="footNote">Every figure here is a sample. Tap the button at the top right to enter your own.</p>
-  <p class="foot">Version 9</p>
+  <p class="foot">Version 10</p>
 </main>
 
 <dialog id="settings" aria-labelledby="setTitle">
@@ -430,18 +430,6 @@ STOCKS.forEach(function (s) {
   }, { threshold: 0.2 });
   panels.forEach(function (p) { io.observe(p); });
   setTimeout(function () { if (!document.querySelector(".panel.in")) panels.forEach(function (p) { p.classList.add("in"); }); }, 2500); // observer never fired: show everything
-
-  var queued = false;
-  addEventListener("scroll", function () {
-    if (queued) return; queued = true;
-    requestAnimationFrame(function () {
-      var y = Math.min(window.scrollY, 420);
-      $("balance").style.transform = "translateY(" + (y * 0.2).toFixed(1) + "px)";
-      $("skyline").style.transform = "translateY(" + (y * -0.06).toFixed(1) + "px)";
-      $("glow").style.transform = "translateY(" + (y * 0.35).toFixed(1) + "px)";
-      queued = false;
-    });
-  }, { passive: true });
 })();
 </script>
 <script>
