@@ -283,6 +283,9 @@ body::after { content: ""; position: fixed; z-index: -1; width: 70vmax; height: 
 .motion .panel:not(.in) .tx li { transform: translateX(-14px); opacity: 0; }
 .bars { display: flex; align-items: flex-end; gap: 8px; height: 180px; }
 .bars[hidden] { display: none; }
+/* Bank spending list: each payee with a category picker in the app's own look. */
+.tx select { grid-column: 2 / -1; margin-top: 6px; min-height: 40px; padding: 0 12px; border: 0; border-radius: 12px; background: var(--panel); color: var(--text); font: 600 15px var(--body); }
+.tx select:focus-visible { outline: 2px solid var(--blue); }
 .bar { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--text-2); font: 500 12px var(--body); font-variant-numeric: tabular-nums; cursor: pointer; }
 .bar i { display: block; flex: none; border-radius: 10px 10px 4px 4px; background: linear-gradient(#6b3a1c, #2a1a11); transform-origin: bottom; }
 .bar[aria-pressed=true] { color: var(--text); }
@@ -391,6 +394,12 @@ a.addrow { display: flex; align-items: center; justify-content: center; text-dec
     <div class="cardhead"><h2>Against budget</h2><button type="button" id="editRows">Edit</button></div>
     <div class="rows" id="rows"></div>
     <button type="button" class="addrow" id="addCat">+ Add category</button>
+  </section>
+
+  <section class="panel" data-in="spending" aria-label="Bank spending this month" id="sortPanel">
+    <div class="cardhead"><h2>From your bank</h2><span class="chip real">This month</span></div>
+    <p class="sub" id="sortNote">What you paid this month, biggest first. Pick where each one counts; Wallet remembers it for next time.</p>
+    <ul class="tx" id="sortList"></ul>
   </section>
 
   <section class="panel" data-in="markets" aria-label="Investments">
@@ -583,17 +592,67 @@ var LINKED = !!(BANK && BANK.accounts && BANK.accounts.length);
 if (LINKED) {
   BALANCE = BANK.accounts.reduce(function (s, a) { return s + a.balance; }, 0);
   document.querySelectorAll(".hero .chip, .bankchip").forEach(function (c) { c.textContent = "Your bank"; c.classList.add("real"); });
-  $("footNote").textContent = "Balance, cards and transactions come from your bank and are kept on this phone only. Spending categories are what you typed. Investments and markets are samples.";
+  $("footNote").textContent = "Balance, cards and transactions come from your bank and are kept on this phone only. Spending is sorted from your bank transactions; a category with none keeps what you typed. Investments and markets are samples.";
 }
 
 var now = new Date(), day = now.getDate(), dim = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
 // Linked bank with a savings account: the card's big number is that account's balance; the bar, pace and heads-up use what went into it this month.
 var SAV = LINKED ? BANK.accounts.filter(function (a) { return /sav/i.test(a.name); })[0] : null, SAVCAT = CATS.filter(function (c) { return c.name === "Saving"; })[0];
+var m0 = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
 if (SAV) {
-  var m0 = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
   SAVCAT.spent = Math.max(0, Math.round((SAV.tx || []).reduce(function (s, t) { return t.t >= m0 ? s + t.amt : s; }, 0)));
   $("savedHead").textContent = "In savings";
 }
+
+// Bank spending by category. Each payee counts toward one category: your own pick first (kept on this phone), then a guess from its name, then Other.
+// Pure: a payee name without store numbers and symbols, so "SHELL #1234" and "Shell 88" are one payee.
+function payeeKey(name) { return String(name).toLowerCase().replace(/[^a-z& ]+/g, " ").replace(/\s+/g, " ").trim() || "transaction"; }
+var GUESS = [
+  ["-", /\b(transfer|round ?up|deposit|withdrawal to savings)\b/], // moving your own money is not spending
+  ["Food", /\b(mcdonald|wendy|taco|burger|pizza|chick|subway|starbucks|dunkin|doordash|grubhub|uber eats|restaurant|grill|cafe|diner|walmart|kroger|safeway|albertsons|smith s|aldi|costco|winco|grocery|market)/],
+  ["Car", /\b(shell|chevron|exxon|mobil|maverik|texaco|sinclair|conoco|phillips|pilot|love s|flying j|fuel|gas|autozone|o reilly|jiffy|geico|progressive|car wash)\b/],
+  ["Phone", /\b(verizon|t mobile|tmobile|at&t|cricket|mint mobile|boost mobile)\b/],
+  ["Rent", /\b(rent|apartment|apartments|property management|landlord)\b/],
+  ["Fun", /\b(netflix|spotify|hulu|disney|playstation|xbox|steam|nintendo|cinema|amc|theater|theatre)\b/]
+];
+// Pure: the category a payee counts toward, or "-" for "don't count". names: the categories that exist (without Saving).
+function catFor(name, rules, names) {
+  var k = payeeKey(name), r = rules[k], i;
+  if (r === "-" || (r && names.indexOf(r) >= 0)) return r;
+  for (i = 0; i < GUESS.length; i++) if ((GUESS[i][0] === "-" || names.indexOf(GUESS[i][0]) >= 0) && GUESS[i][1].test(k)) return GUESS[i][0];
+  return names.indexOf("Other") >= 0 ? "Other" : "-";
+}
+if (payeeKey("SHELL #1234") !== "shell" || catFor("Shell 88", {}, ["Car", "Other"]) !== "Car" || catFor("Shell 88", { shell: "Fun" }, ["Car", "Fun"]) !== "Fun"
+    || catFor("Shell", { shell: "Gone" }, ["Car"]) !== "Car" || catFor("Transfer to Savings", {}, ["Other"]) !== "-" || catFor("Bob's Shop", {}, ["Car"]) !== "-" || catFor("Bob's Shop", {}, ["Other"]) !== "Other")
+  console.error("Wallet self-check failed: sorting");
+var RULES = {}; try { RULES = JSON.parse(localStorage.getItem("wallet-rules-v1")) || {}; } catch (e) {}
+var PAYEES = [], CATNAMES = CATS.filter(function (c) { return c.name !== "Saving"; }).map(function (c) { return c.name; });
+if (LINKED) (function () {
+  var by = {}, sums = {};
+  BANK.accounts.forEach(function (a) { (a.tx || []).forEach(function (t) {
+    if (!(t.amt < 0) || t.t < m0) return; // money out, this month
+    var k = payeeKey(t.name), p = by[k] || (by[k] = { key: k, name: t.name, total: 0, n: 0 });
+    p.total -= t.amt; p.n++;
+  }); });
+  PAYEES = Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return b.total - a.total; });
+  PAYEES.forEach(function (p) { p.cat = catFor(p.name, RULES, CATNAMES); if (p.cat !== "-") sums[p.cat] = (sums[p.cat] || 0) + p.total; });
+  CATS.forEach(function (c) { if (sums[c.name] != null) { c.spent = Math.round(sums[c.name]); c.bank = true; } });
+})();
+if (!PAYEES.length) $("sortPanel").remove();
+PAYEES.forEach(function (p, i) {
+  var li = el("li"), ic = el("i", null, p.name.charAt(0).toUpperCase()), sel = el("select");
+  li.style.setProperty("--i", i % 8); ic.setAttribute("aria-hidden", "true");
+  sel.setAttribute("aria-label", "Category for " + p.name);
+  CATNAMES.concat(["-"]).forEach(function (c) { var o = el("option", null, c === "-" ? "Don't count" : c); o.value = c; sel.append(o); });
+  sel.value = p.cat;
+  sel.addEventListener("change", function () {
+    RULES[p.key] = sel.value;
+    try { localStorage.setItem("wallet-rules-v1", JSON.stringify(RULES)); } catch (e) {}
+    location.reload();
+  });
+  li.append(ic, el("b", null, p.name), el("span", "amt", money(p.total)), el("span", "sub", p.n + (p.n === 1 ? " payment" : " payments")), sel);
+  $("sortList").append(li);
+});
 var saved = SAVCAT.spent, shown = SAV ? SAV.balance : saved, pace = paceFor(GOAL, day, dim);
 
 $("balance").textContent = money(BALANCE);
@@ -820,7 +879,7 @@ document.querySelectorAll(".tile, .heat div, .nudges li").forEach(function (t, i
 </script>
 <script>
 // Settings sheet: pages that push in, like the iPhone Settings app. Every edit is saved to this browser's storage at once; Done redraws the board.
-var VERSION = 25;
+var VERSION = 26;
 addEventListener("keydown", function (e) { if (e.key === "Tab") document.documentElement.classList.add("keys"); });
 addEventListener("pointerdown", function () { document.documentElement.classList.remove("keys"); });
 (function () {
@@ -881,7 +940,8 @@ addEventListener("pointerdown", function () { document.documentElement.classList
     box.querySelectorAll(".row").forEach(function (row, n) {
       var c = CATS[n], pair = el("span", "edit"), i = el("input"), key = c.name + ".spent", rm = el("button", "rm", "×");
       i.type = "number"; i.inputMode = "decimal"; i.step = "any"; i.min = 0;
-      i.value = form.elements[key].value; i.setAttribute("aria-label", c.name + " amount");
+      i.value = c.bank ? c.spent : form.elements[key].value; i.setAttribute("aria-label", c.name + " amount");
+      if (c.bank) { i.disabled = true; i.title = "Filled from your bank. Change it in the From your bank list."; }
       i.addEventListener("input", function () { form.elements[key].value = i.value; form.dispatchEvent(new Event("input")); });
       rm.type = "button"; rm.setAttribute("aria-label", "Remove " + c.name);
       if (c.name === "Saving") { rm.disabled = true; rm.style.visibility = "hidden"; } // Saving stays: the savings goal hangs on it. The hidden X keeps the boxes lined up.
