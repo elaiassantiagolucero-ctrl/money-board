@@ -318,6 +318,17 @@ html:not(.keys) :focus-visible { outline: none !important; }
 #bankToken { text-align: left; }
 /* A link dressed as the pill button, for jumping out to the bank app. */
 a.addrow { display: flex; align-items: center; justify-content: center; text-decoration: none; }
+/* Budget card editing: one amount box and a round X per row, and a name box in the app's own style for a new category. */
+.edit { align-items: center; }
+.edithead { padding-right: 48px; }
+.rm { grid-column: auto; flex: none; width: 40px; min-height: 40px; padding: 0; border-radius: 50%; background: var(--inset); font-size: 22px; line-height: 1; }
+.newcat { display: flex; gap: 8px; }
+.newcat input { flex: 1; min-width: 0; min-height: 50px; padding: 0 18px; border: 1px solid var(--line); border-radius: 999px; background: var(--inset); color: var(--text); font: 400 17px var(--body); }
+.newcat input:focus { border-color: var(--blue); outline: none; }
+.newcat button { min-height: 50px; padding: 0 22px; border: 0; border-radius: 999px; background: var(--blue); color: #1a0d05; font: 600 17px var(--body); cursor: pointer; }
+.motion .newcat { animation: pop .4s cubic-bezier(.34,1.56,.64,1); }
+.motion .rm { transition: transform .35s cubic-bezier(.34,1.56,.64,1); }
+.motion .rm:active { transform: scale(.88); }
 </style>
 </head>
 <body>
@@ -523,11 +534,13 @@ function treemap(items, x, y, w, h) {
 })();
 
 // Your own numbers, if you saved any in Settings. They live in this browser's storage only.
-var STORE = "money-board-v1", REAL = false;
+var STORE = "money-board-v1", REAL = false, REMOVED = []; // REMOVED: built-in categories you took off the list
 (function () {
   try {
     var d = JSON.parse(localStorage.getItem(STORE));
     if (!d) return;
+    REMOVED = (d.removed || []).map(String);
+    CATS = CATS.filter(function (c) { return c.name === "Saving" || REMOVED.indexOf(c.name) < 0; }); // Saving stays: the savings goal hangs on it
     var num = function (v, fallback, min) { v = Number(v); return v !== null && isFinite(v) && v >= min ? v : fallback; };
     BALANCE = num(d.balance, BALANCE, -Infinity);
     GOAL = num(d.goal, GOAL, 1);
@@ -557,7 +570,7 @@ if (LINKED) {
 }
 
 var now = new Date(), day = now.getDate(), dim = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-var saved = CATS[1].spent, pace = paceFor(GOAL, day, dim);
+var saved = CATS.filter(function (c) { return c.name === "Saving"; })[0].spent, pace = paceFor(GOAL, day, dim);
 
 $("balance").textContent = money(BALANCE);
 $("month").textContent = now.toLocaleDateString("en-US", { month: "long" }) + ", day " + day + " of " + dim;
@@ -754,7 +767,7 @@ document.querySelectorAll(".tile, .heat div, .nudges li").forEach(function (t, i
 </script>
 <script>
 // Settings sheet: pages that push in, like the iPhone Settings app. Every edit is saved to this browser's storage at once; Done redraws the board.
-var VERSION = 21;
+var VERSION = 22;
 addEventListener("keydown", function (e) { if (e.key === "Tab") document.documentElement.classList.add("keys"); });
 addEventListener("pointerdown", function () { document.documentElement.classList.remove("keys"); });
 (function () {
@@ -794,7 +807,7 @@ addEventListener("pointerdown", function () { document.documentElement.classList
   $("setBack").addEventListener("click", function () { show("main"); });
   form.addEventListener("input", function () {
     dirty = true;
-    var d = { balance: val("balance"), goal: val("goal"), cats: {} };
+    var d = { balance: val("balance"), goal: val("goal"), cats: {}, removed: REMOVED };
     CATS.forEach(function (c) { d.cats[c.name] = { spent: val(c.name + ".spent"), budget: c.name === "Saving" ? d.goal : val(c.name + ".budget") }; });
     try { localStorage.setItem(STORE, JSON.stringify(d)); }
     catch (err) { if (!warned) { warned = true; alert("This browser would not save your numbers. Private browsing blocks it."); } }
@@ -806,38 +819,46 @@ addEventListener("pointerdown", function () { document.documentElement.classList
     try { localStorage.removeItem(STORE); } catch (err) {}
     location.reload();
   });
-  // Edit button on the budget card: every row turns into two boxes, spent and budget. They write through the same save as Settings.
+  // Edit button on the budget card: every row gets one box, the amount paid this month. Budgets are set in Settings. The box writes through the same save as Settings.
   $("editRows").addEventListener("click", function () {
     var box = $("rows");
     if (!box.classList.toggle("editing")) { if (dirty) location.reload(); else { box.querySelectorAll(".edit, .edithead").forEach(function (e) { e.remove(); }); this.textContent = "Edit"; } return; }
     fill(); this.textContent = "Done";
-    var head = el("div", "edithead"); head.append(el("span", null, "Spent"), el("span", null, "Budget")); box.prepend(head);
+    var head = el("div", "edithead"); head.append(el("span", null, "Amount")); box.prepend(head);
     box.querySelectorAll(".row").forEach(function (row, n) {
-      var c = CATS[n], pair = el("span", "edit");
-      [["spent", c.name + ".spent"], ["budget", c.name === "Saving" ? "goal" : c.name + ".budget"]].forEach(function (p) { // the Saving budget is the savings goal
-        var i = el("input"); i.type = "number"; i.inputMode = "decimal"; i.step = "any"; i.min = p[1] === "goal" ? 1 : 0;
-        i.value = form.elements[p[1]].value; i.setAttribute("aria-label", c.name + " " + p[0]);
-        i.addEventListener("input", function () { form.elements[p[1]].value = i.value; form.dispatchEvent(new Event("input")); });
-        pair.append(i);
-      });
+      var c = CATS[n], pair = el("span", "edit"), i = el("input"), key = c.name + ".spent", rm = el("button", "rm", "×");
+      i.type = "number"; i.inputMode = "decimal"; i.step = "any"; i.min = 0;
+      i.value = form.elements[key].value; i.setAttribute("aria-label", c.name + " amount");
+      i.addEventListener("input", function () { form.elements[key].value = i.value; form.dispatchEvent(new Event("input")); });
+      rm.type = "button"; rm.setAttribute("aria-label", "Remove " + c.name);
+      if (c.name === "Saving") { rm.disabled = true; rm.style.visibility = "hidden"; } // Saving stays: the savings goal hangs on it. The hidden X keeps the boxes lined up.
+      rm.addEventListener("click", function () { if (!confirm("Remove " + c.name + "?")) return; if (!c.custom) REMOVED.push(c.name); CATS.splice(CATS.indexOf(c), 1); form.dispatchEvent(new Event("input")); location.reload(); });
+      pair.append(i, rm);
       row.insertBefore(pair, row.querySelector(".track"));
-      if (c.custom) {
-        var rm = el("button", "rm", "Remove " + c.name); rm.type = "button";
-        rm.addEventListener("click", function () { if (!confirm("Remove " + c.name + "?")) return; CATS.splice(CATS.indexOf(c), 1); form.dispatchEvent(new Event("input")); location.reload(); });
-        row.insertBefore(rm, row.querySelector(".track"));
-      }
     });
   });
-  // Add button under the budget rows: a new category of your own, starting at zero.
+  // Add button under the budget rows: it turns into a name box in the app's own style. The new category starts at zero.
   $("addCat").addEventListener("click", function () {
-    var name = (prompt("Name of the new category?") || "").trim().slice(0, 20);
-    if (!name) return;
-    if (CATS.some(function (c) { return c.name.toLowerCase() === name.toLowerCase(); })) { alert("You already have " + name + "."); return; }
-    fill();
-    CATS.push({ name: name, spent: 0, budget: 0, custom: true });
-    [["setSpent", ".spent"], ["setBudget", ".budget"]].forEach(function (p) { var f = field(name + p[1], name, 0); f.querySelector("input").value = 0; $(p[0]).append(f); });
-    form.dispatchEvent(new Event("input"));
-    location.reload();
+    var btn = this, wrap = el("div", "newcat"), inp = el("input"), ok = el("button", null, "Add"), note = el("p", "detail");
+    inp.type = "text"; inp.maxLength = 20; inp.placeholder = "Category name"; inp.enterKeyHint = "done"; inp.setAttribute("autocapitalize", "words"); inp.setAttribute("aria-label", "Name of the new category");
+    ok.type = "button"; note.setAttribute("role", "status");
+    wrap.append(inp, ok); btn.hidden = true; btn.before(wrap, note); inp.focus();
+    function add() {
+      var name = inp.value.trim();
+      if (!name) { note.textContent = "Type a name first."; return; }
+      if (CATS.some(function (c) { return c.name.toLowerCase() === name.toLowerCase(); })) { note.textContent = "You already have " + name + "."; return; }
+      fill();
+      CATS.push({ name: name, spent: 0, budget: 0, custom: true });
+      [["setSpent", ".spent"], ["setBudget", ".budget"]].forEach(function (p) { var f = field(name + p[1], name, 0); f.querySelector("input").value = 0; $(p[0]).append(f); });
+      form.dispatchEvent(new Event("input"));
+      location.reload();
+    }
+    ok.addEventListener("click", add);
+    inp.addEventListener("input", function () { note.textContent = ""; });
+    inp.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") { e.preventDefault(); add(); }
+      if (e.key === "Escape") { wrap.remove(); note.remove(); btn.hidden = false; btn.focus(); }
+    });
   });
 
   // Bank page. Connect swaps the one-time setup token for a read-only key, then this phone asks SimpleFIN Bridge directly for balances and transactions. Nothing passes through this page's own server.
