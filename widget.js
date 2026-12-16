@@ -5,7 +5,6 @@
 
 const KEY = "wallet-widget-access";   // the read-only bank key
 const CACHE = "wallet-widget-cache";  // last numbers, so the widget asks SimpleFIN at most once an hour (SimpleFIN allows about 24 asks a day)
-const WALLET = "https://elaiassantiagolucero-ctrl.github.io/money-board/";
 const HOUR = 60 * 60 * 1000;
 
 function money(n) { return n.toLocaleString("en-US", { style: "currency", currency: "USD" }); }
@@ -43,10 +42,10 @@ async function connect() {
 }
 
 // The numbers to show: fresh from SimpleFIN when the saved ones are over an hour old, else the saved ones.
-async function numbers() {
+async function numbers(maxAge) {
   let old = null;
   try { if (Keychain.contains(CACHE)) old = JSON.parse(Keychain.get(CACHE)); } catch (e) {}
-  if (old && Date.now() - old.at < HOUR) return old;
+  if (old && Date.now() - old.at < maxAge) return old;
   try {
     const p = parts(Keychain.get(KEY));
     const req = new Request(p.base + "/accounts?balances-only=1");
@@ -76,7 +75,6 @@ function build(n, message) {
   const g = new LinearGradient();
   g.colors = [new Color("#3a1c0c"), new Color("#0c0806")]; g.locations = [0, 1];
   w.backgroundGradient = g;
-  w.url = WALLET;
   line(w, "WALLET", 11, "#f5812f", true);
   w.addSpacer(6);
   if (!n) { line(w, message, 13, "#fff7f0", false).lineLimit = 4; return w; }
@@ -97,12 +95,10 @@ function build(n, message) {
 let ready = Keychain.contains(KEY);
 if (!config.runsInWidget) {
   if (!ready) ready = await connect();
-  else {
-    const r = await ask("Wallet widget", "Your bank is connected.", ["Show the widget", "Remove the bank key"]);
-    if (r.i === 1) { Keychain.remove(KEY); if (Keychain.contains(CACHE)) Keychain.remove(CACHE); ready = false; }
-  }
 }
-const data = ready ? await numbers() : null;
+// Tapping the widget opens Scriptable and runs this, so it shows fresh numbers (iPhone cannot open a Home Screen web app like Wallet from a widget).
+// To unlink the bank, delete this widget's app connection at SimpleFIN Bridge.
+const data = ready ? await numbers(config.runsInWidget ? HOUR : 5 * 60 * 1000) : null;
 const widget = build(data, ready ? "Could not reach your bank. It will try again later." : "Open Scriptable and run Wallet once to connect your bank.");
 if (config.runsInWidget) Script.setWidget(widget); else await widget.presentSmall();
 Script.complete();

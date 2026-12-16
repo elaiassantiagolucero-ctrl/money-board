@@ -523,7 +523,7 @@ a.addrow { display: flex; align-items: center; justify-content: center; text-dec
       </div>
       <p class="sub note">A small box on your Home Screen with your balance and your savings. It runs in a free app called Scriptable, because a web app like Wallet cannot have its own widget.</p>
       <p class="sub note">1. Get the free app Scriptable from the App Store.<br>2. Press Copy widget script above.<br>3. In Scriptable press +, paste, and name it Wallet.<br>4. At SimpleFIN Bridge make a new app connection and copy its setup token.<br>5. In Scriptable run Wallet once and paste the token when it asks.<br>6. On your Home Screen: hold an empty spot, press +, pick Scriptable, add the small widget, then hold it, Edit Widget, and choose Wallet.</p>
-      <p class="sub note">The widget is read-only like Wallet: it can look at balances, never move money. Its bank key stays in your phone's Keychain. It checks your bank at most once an hour. Anyone who can see your Home Screen can see the two numbers.</p>
+      <p class="sub note">The widget is read-only like Wallet: it can look at balances, never move money. Its bank key stays in your phone's Keychain. It checks your bank at most once an hour. Tapping it opens Scriptable with fresh numbers; an iPhone cannot open Wallet itself from a widget. Anyone who can see your Home Screen can see the two numbers.</p>
       <p class="sub note" id="widgetMsg" role="status"></p>
     </section>
     <section class="page" id="pg-market" data-title="Markets" hidden>
@@ -1044,7 +1044,7 @@ document.querySelectorAll(".tile, .heat div, .nudges li").forEach(function (t, i
 </script>
 <script>
 // Settings sheet: pages that push in, like the iPhone Settings app. Every edit is saved to this browser's storage at once; Done redraws the board.
-var VERSION = 33;
+var VERSION = 34;
 addEventListener("keydown", function (e) { if (e.key === "Tab") document.documentElement.classList.add("keys"); });
 addEventListener("pointerdown", function () { document.documentElement.classList.remove("keys"); });
 (function () {
