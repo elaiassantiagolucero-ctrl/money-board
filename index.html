@@ -499,6 +499,7 @@ a.addrow { display: flex; align-items: center; justify-content: center; text-dec
       <div class="group">
         <button type="button" class="field nav" data-go="bank"><i class="ic" style="background:#8e8e93" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor"><path d="M9 1.5 1.5 6v1.5h15V6zM3 9h2.2v5H3zm4.9 0h2.2v5H7.9zm4.9 0H15v5h-2.2zM1.5 15h15v1.8h-15z"/></svg></i><span>Bank</span><span class="val" id="bankSum">Not connected</span></button>
         <button type="button" class="field nav" data-go="market"><i class="ic" style="background:#f5812f" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 13l4.5-4.5 3 3L16 5M11.5 5H16v4.5"/></svg></i><span>Markets</span></button>
+        <button type="button" class="field nav" data-go="widget"><i class="ic" style="background:#5fe3a1;color:#06281a" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="2.5" y="2.5" width="13" height="13" rx="3.5"/><path d="M6 11h6M6 7.5h3" stroke-linecap="round"/></svg></i><span>Home Screen widget</span></button>
       </div>
       <div class="group"><button type="button" class="field destructive" id="setReset">Reset to sample numbers</button></div>
       <p class="sub note">Your numbers are saved on this phone only and are never sent anywhere. Clearing this site's data in your browser erases them.</p>
@@ -515,6 +516,15 @@ a.addrow { display: flex; align-items: center; justify-content: center; text-dec
     <section class="page" id="pg-budget" data-title="Budgets" hidden>
       <div class="group" id="setBudget"></div>
       <p class="sub note">The most you want to spend in each category in a month.</p>
+    </section>
+    <section class="page" id="pg-widget" data-title="Home Screen widget" hidden>
+      <div class="group">
+        <button type="button" class="field bankbtn" id="widgetCopy">Copy widget script</button>
+      </div>
+      <p class="sub note">A small box on your Home Screen with your balance and your savings. It runs in a free app called Scriptable, because a web app like Wallet cannot have its own widget.</p>
+      <p class="sub note">1. Get the free app Scriptable from the App Store.<br>2. Press Copy widget script above.<br>3. In Scriptable press +, paste, and name it Wallet.<br>4. At SimpleFIN Bridge make a new app connection and copy its setup token.<br>5. In Scriptable run Wallet once and paste the token when it asks.<br>6. On your Home Screen: hold an empty spot, press +, pick Scriptable, add the small widget, then hold it, Edit Widget, and choose Wallet.</p>
+      <p class="sub note">The widget is read-only like Wallet: it can look at balances, never move money. Its bank key stays in your phone's Keychain. It checks your bank at most once an hour. Anyone who can see your Home Screen can see the two numbers.</p>
+      <p class="sub note" id="widgetMsg" role="status"></p>
     </section>
     <section class="page" id="pg-market" data-title="Markets" hidden>
       <div class="group">
@@ -1034,7 +1044,7 @@ document.querySelectorAll(".tile, .heat div, .nudges li").forEach(function (t, i
 </script>
 <script>
 // Settings sheet: pages that push in, like the iPhone Settings app. Every edit is saved to this browser's storage at once; Done redraws the board.
-var VERSION = 32;
+var VERSION = 33;
 addEventListener("keydown", function (e) { if (e.key === "Tab") document.documentElement.classList.add("keys"); });
 addEventListener("pointerdown", function () { document.documentElement.classList.remove("keys"); });
 (function () {
@@ -1206,6 +1216,18 @@ addEventListener("pointerdown", function () { document.documentElement.classList
     try { localStorage.setItem("wallet-market-v1", JSON.stringify({ syms: syms })); } catch (e) {} // also drops any old Finnhub key
     MKT_SYMS = syms; $("mktSyms").value = syms.join(", "); drawStocks();
     $("mktMsg").textContent = "Saved. Your list is on the Markets tab.";
+  });
+
+  // Widget page: copies the Scriptable script (widget.js, next to this page). It holds no key; the key is typed into Scriptable on the phone.
+  $("widgetCopy").addEventListener("click", function () {
+    var msg = $("widgetMsg"), text = fetch("widget.js", { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error(); return r.text(); });
+    msg.textContent = "Copying…";
+    // Safari only lets a page copy during the tap itself, so the text is handed over as a promise where that is supported.
+    var done = window.ClipboardItem && navigator.clipboard && navigator.clipboard.write
+      ? navigator.clipboard.write([new ClipboardItem({ "text/plain": text.then(function (t) { return new Blob([t], { type: "text/plain" }); }) })])
+      : text.then(function (t) { return navigator.clipboard.writeText(t); });
+    done.then(function () { msg.textContent = "Copied. Now paste it into a new script in Scriptable."; })
+      .catch(function () { msg.textContent = "Could not copy. Check your internet and try again."; });
   });
 
   // Phones keep an old copy of this page for a while. Ask the server which version is newest and move to it.
