@@ -138,28 +138,35 @@ h2 { font: 600 20px/1.2 var(--body); letter-spacing: -.01em; text-transform: non
 .heat b { font-size: 19px; }
 .watch { font-size: 17px; }
 .watch td { padding: 12px 0; }
-/* Settings: a full-screen sheet in the grouped-list style. Numbers typed here stay in this browser's storage. */
+/* Settings: a full-screen sheet laid out like the iPhone Settings app: a large title, grouped rows with coloured icons and chevrons, and pages that push in. Numbers typed here stay in this browser's storage. */
 .top button { flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--panel); color: var(--blue); display: grid; place-items: center; cursor: pointer; }
 .hero .label { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .chip.real { color: var(--good); background: rgba(48,209,88,.16); }
 dialog { border: 0; padding: 0; margin: 0 auto; width: 100%; max-width: 460px; height: 100%; max-height: 100%; background: var(--bg); color: var(--text); }
 dialog::backdrop { background: var(--bg); }
 dialog form { padding: 0 16px calc(32px + env(safe-area-inset-bottom)); }
-.sheetbar { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center; margin: 0 -16px; padding: calc(8px + env(safe-area-inset-top)) 8px 8px; background: rgba(0,0,0,.7); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); }
+.sheetbar { position: sticky; top: 0; z-index: 1; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin: 0 -16px; padding: calc(8px + env(safe-area-inset-top)) 8px 8px; background: rgba(0,0,0,.7); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); }
 .sheetbar h2 { font-size: 17px; }
-.sheetbar button { border: 0; background: none; color: var(--blue); font: 400 17px var(--body); min-width: 64px; min-height: 44px; padding: 0 8px; cursor: pointer; }
-.sheetbar button[type=submit] { font-weight: 600; }
-dialog h3 { margin: 22px 16px 8px; font: 400 13px/1.2 var(--body); letter-spacing: .02em; text-transform: uppercase; color: var(--text-2); }
-.group { background: var(--panel); border-radius: 14px; overflow: hidden; }
-.group p { margin: 0; padding: 14px 16px; font-size: 15px; color: var(--text-2); }
-.field { display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 0 16px; }
+.sheetbar button { border: 0; background: none; color: var(--blue); font: 400 17px var(--body); min-height: 44px; padding: 0 8px; cursor: pointer; justify-self: start; }
+.sheetbar #setDone { font-weight: 600; justify-self: end; grid-column: 3; }
+.page[hidden] { display: none; }
+.motion .page { animation: push .35s cubic-bezier(.32,.72,0,1); }
+@keyframes push { from { transform: translateX(24%); opacity: 0; } }
+.large { margin: 4px 4px 18px; font: 700 34px/1.1 var(--body); letter-spacing: -.02em; }
+.group { background: var(--panel); border-radius: 14px; overflow: hidden; margin-top: 22px; }
+.large + .group { margin-top: 0; }
+.field { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 50px; padding: 0 16px; border: 0; background: none; color: var(--text); font: 400 17px var(--body); text-align: left; }
+button.field { cursor: pointer; }
+button.field:active { background: var(--inset); }
 .field + .field { border-top: 1px solid var(--line); }
-.field > span:first-child { flex: 1; }
-.field input, .field .col { width: 84px; text-align: right; }
-.field input { border: 0; border-radius: 8px; background: none; color: var(--text); font: 400 17px var(--display); padding: 10px 6px; }
+.field > span:first-of-type { flex: 1; }
+.field .val { color: var(--text-2); }
+.nav::after { content: "›"; color: #5a5a5f; font-size: 24px; line-height: 1; margin-top: -3px; }
+.ic { flex: none; width: 30px; height: 30px; border-radius: 7px; display: grid; place-items: center; color: #fff; font: 700 17px var(--display); font-style: normal; }
+.field input { width: 120px; text-align: right; border: 0; border-radius: 8px; background: none; color: var(--text); font: 400 17px var(--display); padding: 10px 6px; }
 .field input:focus-visible, dialog button:focus-visible, .top button:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
-.field .col { font-size: 13px; color: var(--text-2); padding-right: 6px; }
-.danger { width: 100%; min-height: 50px; margin: 22px 0 12px; border: 0; border-radius: 14px; background: var(--panel); color: var(--bad); font: 400 17px var(--body); cursor: pointer; }
+.destructive { justify-content: center; color: var(--bad); }
+.note { margin: 8px 16px 0; font-size: 13px; }
 /* Installed app: keep clear of the notch and the home bar. */
 .top { padding-top: calc(14px + env(safe-area-inset-top)); }
 main { padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
@@ -217,29 +224,46 @@ main { padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
   </section>
 
   <p class="foot" id="footNote">Every figure here is a sample. Tap the button at the top right to enter your own.</p>
-  <p class="foot">Version 10</p>
+  <p class="foot" id="verFoot"></p>
 </main>
 
-<dialog id="settings" aria-labelledby="setTitle">
-  <form id="setForm" method="dialog">
+<dialog id="settings" aria-label="Settings">
+  <form id="setForm" onsubmit="return false">
     <div class="sheetbar">
-      <button type="button" id="setCancel">Cancel</button>
-      <h2 id="setTitle">Settings</h2>
-      <button type="submit">Save</button>
+      <button type="button" id="setBack" hidden>‹ Settings</button>
+      <h2 id="setTitle"></h2>
+      <button type="button" id="setDone">Done</button>
     </div>
-    <h3>Your money</h3>
-    <div class="group">
-      <label class="field"><span>Balance</span><input name="balance" type="number" inputmode="decimal" step="any" required></label>
-      <label class="field"><span>Monthly savings goal</span><input name="goal" type="number" inputmode="decimal" step="any" min="1" required></label>
-    </div>
-    <h3>This month</h3>
-    <div class="group" id="setCats">
-      <div class="field" aria-hidden="true"><span></span><span class="col">Spent</span><span class="col">Budget</span></div>
-    </div>
-    <h3>Bank</h3>
-    <div class="group"><p>Not connected. For now, type your numbers above. A link to your bank needs a go-between service and is not built yet.</p></div>
-    <button type="button" class="danger" id="setReset">Go back to sample numbers</button>
-    <p class="sub">Your numbers are saved on this phone only. They are never sent anywhere. Clearing this site's data in your browser erases them.</p>
+    <section class="page" id="pg-main">
+      <h1 class="large">Settings</h1>
+      <div class="group">
+        <button type="button" class="field nav" data-go="money"><i class="ic" style="background:#30d158" aria-hidden="true">$</i><span>Balance and goal</span><span class="val" id="sumMoney"></span></button>
+        <button type="button" class="field nav" data-go="spent"><i class="ic" style="background:#ff9f0a" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor"><rect x="2" y="9" width="3.5" height="7" rx="1"/><rect x="7.25" y="3" width="3.5" height="13" rx="1"/><rect x="12.5" y="6" width="3.5" height="10" rx="1"/></svg></i><span>Spending this month</span><span class="val" id="sumSpent"></span></button>
+        <button type="button" class="field nav" data-go="budget"><i class="ic" style="background:#0a84ff" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="9" r="6.5"/><circle cx="9" cy="9" r="2.5"/></svg></i><span>Budgets</span></button>
+      </div>
+      <div class="group">
+        <button type="button" class="field nav" data-go="bank"><i class="ic" style="background:#8e8e93" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor"><path d="M9 1.5 1.5 6v1.5h15V6zM3 9h2.2v5H3zm4.9 0h2.2v5H7.9zm4.9 0H15v5h-2.2zM1.5 15h15v1.8h-15z"/></svg></i><span>Bank</span><span class="val">Not connected</span></button>
+      </div>
+      <div class="group"><button type="button" class="field destructive" id="setReset">Reset to sample numbers</button></div>
+      <p class="sub note">Your numbers are saved on this phone only and are never sent anywhere. Clearing this site's data in your browser erases them.</p>
+      <p class="sub note" id="ver"></p>
+    </section>
+    <section class="page" id="pg-money" data-title="Balance and goal" hidden>
+      <div class="group" id="setMoney"></div>
+      <p class="sub note">Balance is what is in your account right now. The goal is how much you want to save each month.</p>
+    </section>
+    <section class="page" id="pg-spent" data-title="Spending this month" hidden>
+      <div class="group" id="setSpent"></div>
+      <p class="sub note">What you have spent so far this month in each category. "Saved" is what you have put aside.</p>
+    </section>
+    <section class="page" id="pg-budget" data-title="Budgets" hidden>
+      <div class="group" id="setBudget"></div>
+      <p class="sub note">The most you want to spend in each category in a month.</p>
+    </section>
+    <section class="page" id="pg-bank" data-title="Bank" hidden>
+      <div class="group"><div class="field"><span>Status</span><span class="val">Not connected</span></div></div>
+      <p class="sub note">A link to your bank is not built yet. It needs a go-between service that your bank approves, where you sign in yourself. Until then, type your numbers in Settings.</p>
+    </section>
   </form>
 </dialog>
 
@@ -433,41 +457,59 @@ STOCKS.forEach(function (s) {
 })();
 </script>
 <script>
-// Settings sheet: fill it from the current numbers, save to this browser's storage, then redraw by reloading.
+// Settings sheet: pages that push in, like the iPhone Settings app. Every edit is saved to this browser's storage at once; Done redraws the board.
+var VERSION = 11;
 (function () {
-  var dlg = $("settings"), form = $("setForm");
+  var dlg = $("settings"), form = $("setForm"), dirty = false, warned = false;
+  function field(name, label, min) {
+    var l = el("label", "field"), i = el("input");
+    i.type = "number"; i.inputMode = "decimal"; i.step = "any"; i.name = name; i.placeholder = "0"; if (min != null) i.min = min;
+    l.append(el("span", null, label), i);
+    return l;
+  }
+  $("setMoney").append(field("balance", "Balance"), field("goal", "Monthly savings goal", 1));
   CATS.forEach(function (c) {
-    var row = el("div", "field"), saving = c.name === "Saving";
-    row.append(el("span", null, saving ? "Saved" : c.name));
-    ["spent", "budget"].forEach(function (k) {
-      if (saving && k === "budget") { row.append(el("span", "col", "goal")); return; } // the Saving budget is the savings goal
-      var i = el("input"); i.type = "number"; i.inputMode = "decimal"; i.step = "any"; i.min = "0"; i.required = true;
-      i.name = c.name + "." + k; i.setAttribute("aria-label", c.name + " " + k);
-      row.append(i);
-    });
-    $("setCats").append(row);
+    var saving = c.name === "Saving";
+    $("setSpent").append(field(c.name + ".spent", saving ? "Saved" : c.name, 0));
+    if (!saving) $("setBudget").append(field(c.name + ".budget", c.name, 0)); // the Saving budget is the savings goal
   });
+  function val(name) { var v = Number(form.elements[name].value); return isFinite(v) ? v : 0; }
+  function show(id) {
+    document.querySelectorAll(".page").forEach(function (p) { p.hidden = p.id !== "pg-" + id; });
+    $("setBack").hidden = id === "main";
+    $("setTitle").textContent = id === "main" ? "" : $("pg-" + id).dataset.title;
+    $("sumMoney").textContent = money(val("balance"));
+    $("sumSpent").textContent = money(CATS.reduce(function (s, c) { return s + (c.name === "Saving" ? 0 : val(c.name + ".spent")); }, 0));
+    dlg.scrollTop = 0;
+  }
   $("openSettings").addEventListener("click", function () {
     form.elements.balance.value = BALANCE; form.elements.goal.value = GOAL;
     CATS.forEach(function (c) { ["spent", "budget"].forEach(function (k) { var i = form.elements[c.name + "." + k]; if (i) i.value = c[k]; }); });
-    dlg.showModal();
+    dirty = false; show("main"); dlg.showModal();
   });
-  $("setCancel").addEventListener("click", function () { dlg.close(); });
-  form.addEventListener("submit", function (e) {
-    e.preventDefault();
-    var d = { balance: Number(form.elements.balance.value), goal: Number(form.elements.goal.value), cats: {} };
-    CATS.forEach(function (c) {
-      var b = form.elements[c.name + ".budget"];
-      d.cats[c.name] = { spent: Number(form.elements[c.name + ".spent"].value), budget: b ? Number(b.value) : d.goal };
-    });
-    try { localStorage.setItem(STORE, JSON.stringify(d)); } catch (err) { alert("This browser would not save your numbers. Private browsing blocks it."); return; }
-    location.reload();
+  document.querySelectorAll("[data-go]").forEach(function (b) { b.addEventListener("click", function () { show(b.dataset.go); }); });
+  $("setBack").addEventListener("click", function () { show("main"); });
+  form.addEventListener("input", function () {
+    dirty = true;
+    var d = { balance: val("balance"), goal: val("goal"), cats: {} };
+    CATS.forEach(function (c) { d.cats[c.name] = { spent: val(c.name + ".spent"), budget: c.name === "Saving" ? d.goal : val(c.name + ".budget") }; });
+    try { localStorage.setItem(STORE, JSON.stringify(d)); }
+    catch (err) { if (!warned) { warned = true; alert("This browser would not save your numbers. Private browsing blocks it."); } }
   });
+  $("setDone").addEventListener("click", function () { dlg.close(); });
+  dlg.addEventListener("close", function () { if (dirty) location.reload(); });
   $("setReset").addEventListener("click", function () {
     if (!confirm("Erase your numbers from this phone and show the samples again?")) return;
     try { localStorage.removeItem(STORE); } catch (err) {}
     location.reload();
   });
+
+  // Phones keep an old copy of this page for a while. Ask the server which version is newest and move to it.
+  $("ver").textContent = $("verFoot").textContent = "Version " + VERSION;
+  fetch("version.txt", { cache: "no-store" }).then(function (r) { return r.text(); }).then(function (t) {
+    var v = parseInt(t, 10);
+    if (v > VERSION && location.search.indexOf("v=" + v) < 0) location.replace(location.pathname + "?v=" + v); // the v= guard stops a loop if the fresh copy is slow to arrive
+  }).catch(function () {});
 })();
 </script>
 </body>
