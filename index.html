@@ -361,7 +361,7 @@ a.addrow { display: flex; align-items: center; justify-content: center; text-dec
   </section>
 
   <section class="panel" data-in="home" aria-label="Savings goal" data-open="spent" role="button" tabindex="0">
-    <h2>Saved this month</h2>
+    <h2 id="savedHead">Saved this month</h2>
     <div class="goalrow">
       <span class="num" id="saved"></span>
       <span class="sub" id="goalText"></span>
@@ -506,7 +506,7 @@ function nudgesFor(cats, goal, pace) {
   if (saved >= goal) out.push({ kind: "good", tag: "Done", text: "You hit your " + money(goal) + " savings goal this month." });
   else if (saved >= pace) out.push({ kind: "good", tag: "On pace", text: "Savings are " + money(saved - pace) + " ahead of where they need to be today." });
   else out.push({ kind: "bad", tag: "Behind", text: "Savings are " + money(pace - saved) + " behind pace. " + money(goal - saved) + " to go this month." });
-  cats.filter(function (c) { return c.name !== "Saving" && c.spent > c.budget; })
+  cats.filter(function (c) { return c.name !== "Saving" && c.budget > 0 && c.spent > c.budget; })
     .sort(function (a, b) { return (b.spent - b.budget) - (a.spent - a.budget); })
     .forEach(function (c) { out.push({ kind: "warn", tag: "Over", text: c.name + " is " + money(c.spent - c.budget) + " over its " + money(c.budget) + " budget." }); });
   return out;
@@ -547,7 +547,8 @@ var STORE = "money-board-v1", REAL = false, REMOVED = []; // REMOVED: built-in c
     CATS.forEach(function (c) {
       var s = (d.cats || {})[c.name] || {};
       c.spent = num(s.spent, c.spent, 0);
-      c.budget = c.name === "Saving" ? GOAL : num(s.budget, c.budget, 0);
+      var b = num(s.budget, c.budget, 0);
+      c.budget = c.name === "Saving" ? GOAL : (!d.b0 && b === c.budget ? 0 : b); // one time: a budget still equal to the sample was never yours, so it becomes "no budget"
     });
     Object.keys(d.cats || {}).forEach(function (k) { // categories you added yourself
       if (!CATS.some(function (c) { return c.name === k; })) CATS.push({ name: k, spent: num(d.cats[k].spent, 0, 0), budget: num(d.cats[k].budget, 0, 0), custom: true });
@@ -570,12 +571,19 @@ if (LINKED) {
 }
 
 var now = new Date(), day = now.getDate(), dim = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-var saved = CATS.filter(function (c) { return c.name === "Saving"; })[0].spent, pace = paceFor(GOAL, day, dim);
+// Linked bank with a savings account: the card's big number is that account's balance; the bar, pace and heads-up use what went into it this month.
+var SAV = LINKED ? BANK.accounts.filter(function (a) { return /sav/i.test(a.name); })[0] : null, SAVCAT = CATS.filter(function (c) { return c.name === "Saving"; })[0];
+if (SAV) {
+  var m0 = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+  SAVCAT.spent = Math.max(0, Math.round((SAV.tx || []).reduce(function (s, t) { return t.t >= m0 ? s + t.amt : s; }, 0)));
+  $("savedHead").textContent = "In savings";
+}
+var saved = SAVCAT.spent, shown = SAV ? SAV.balance : saved, pace = paceFor(GOAL, day, dim);
 
 $("balance").textContent = money(BALANCE);
 $("month").textContent = now.toLocaleDateString("en-US", { month: "long" }) + ", day " + day + " of " + dim;
-$("saved").textContent = money(saved);
-$("goalText").textContent = "of " + money(GOAL) + " goal";
+$("saved").textContent = money(shown);
+$("goalText").textContent = (SAV ? money(saved) + " this month, " : "") + "of " + money(GOAL) + " goal";
 $("goalFill").style.width = Math.min(100, saved / GOAL * 100) + "%";
 $("goalPace").style.left = Math.min(100, pace / GOAL * 100) + "%";
 $("goalBar").setAttribute("aria-label", money(saved) + " saved of " + money(GOAL) + ". Pace for today is " + money(pace) + ".");
@@ -601,15 +609,15 @@ if (!sorted.length) $("detail").textContent = "No spending entered yet.";
   b.addEventListener("click", function () {
     document.querySelectorAll(".tile.on").forEach(function (t) { t.classList.remove("on"); });
     b.classList.add("on");
-    $("detail").textContent = c.name + ": " + money(c.spent) + ", " + Math.round(c.spent / totalSpent * 100) + "% of this month's money. Budget " + money(c.budget) + ".";
+    $("detail").textContent = c.name + ": " + money(c.spent) + ", " + Math.round(c.spent / totalSpent * 100) + "% of this month's money." + (c.budget ? " Budget " + money(c.budget) + "." : "");
   });
   $("map").append(b);
 });
 
 CATS.forEach(function (c) {
   var row = el("div", "row"); row.dataset.open = "budget"; row.tabIndex = 0; row.setAttribute("role", "button");
-  var amt = el("span", "amt"), over = c.name !== "Saving" && c.spent > c.budget;
-  amt.append(el("strong", null, money(c.spent)), document.createTextNode(" / " + money(c.budget)));
+  var amt = el("span", "amt"), over = c.name !== "Saving" && c.budget > 0 && c.spent > c.budget;
+  amt.append(el("strong", null, money(c.spent)), document.createTextNode(c.budget ? " / " + money(c.budget) : ""));
   if (over) amt.append(el("span", "over", "  ▲ over"));
   var track = el("div", "track"), fill = el("div", "fill");
   fill.style.width = (c.budget ? Math.min(100, c.spent / c.budget * 100) : c.spent ? 100 : 0) + "%";
@@ -757,7 +765,7 @@ document.querySelectorAll(".tile, .heat div, .nudges li").forEach(function (t, i
     entries.forEach(function (e) {
       if (!e.isIntersecting) return;
       e.target.classList.add("in");
-      if (e.target.contains($("saved"))) count([$("saved")], saved);
+      if (e.target.contains($("saved"))) count([$("saved")], shown);
       io.unobserve(e.target);
     });
   }, { threshold: 0.2 });
@@ -767,7 +775,7 @@ document.querySelectorAll(".tile, .heat div, .nudges li").forEach(function (t, i
 </script>
 <script>
 // Settings sheet: pages that push in, like the iPhone Settings app. Every edit is saved to this browser's storage at once; Done redraws the board.
-var VERSION = 22;
+var VERSION = 23;
 addEventListener("keydown", function (e) { if (e.key === "Tab") document.documentElement.classList.add("keys"); });
 addEventListener("pointerdown", function () { document.documentElement.classList.remove("keys"); });
 (function () {
@@ -807,7 +815,7 @@ addEventListener("pointerdown", function () { document.documentElement.classList
   $("setBack").addEventListener("click", function () { show("main"); });
   form.addEventListener("input", function () {
     dirty = true;
-    var d = { balance: val("balance"), goal: val("goal"), cats: {}, removed: REMOVED };
+    var d = { balance: val("balance"), goal: val("goal"), cats: {}, removed: REMOVED, b0: 1 };
     CATS.forEach(function (c) { d.cats[c.name] = { spent: val(c.name + ".spent"), budget: c.name === "Saving" ? d.goal : val(c.name + ".budget") }; });
     try { localStorage.setItem(STORE, JSON.stringify(d)); }
     catch (err) { if (!warned) { warned = true; alert("This browser would not save your numbers. Private browsing blocks it."); } }
