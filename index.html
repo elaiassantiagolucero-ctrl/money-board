@@ -663,8 +663,8 @@ if (SAV) {
 }
 
 // Bank spending by category. Each payee counts toward one category: your own pick first (kept on this phone), then a guess from its name, then Other.
-// Pure: a payee name without store numbers and symbols, so "SHELL #1234" and "Shell 88" are one payee.
-function payeeKey(name) { return String(name).toLowerCase().replace(/[^a-z& ]+/g, " ").replace(/\s+/g, " ").trim() || "transaction"; }
+// Pure: a payee name without store numbers, bank codes and symbols, so "SHELL #1234" and "Shell 88" are one payee, and "Prime Video*2K4" and "Prime Video*8H1" are too.
+function payeeKey(name) { return String(name).toLowerCase().replace(/[^a-z0-9& ]+/g, " ").replace(/\b[a-z]*\d[a-z0-9]*\b/g, " ").replace(/\s+/g, " ").trim() || "transaction"; }
 var GUESS = [
   ["-", /\b(transfer|round ?up|deposit|withdrawal to savings)\b/], // moving your own money is not spending
   ["Food", /\b(mcdonald|wendy|taco|burger|pizza|chick|subway|starbucks|dunkin|doordash|grubhub|uber eats|restaurant|grill|cafe|diner|walmart|kroger|safeway|albertsons|smith s|aldi|costco|winco|grocery|market)/],
@@ -680,7 +680,7 @@ function catFor(name, rules, names) {
   for (i = 0; i < GUESS.length; i++) if ((GUESS[i][0] === "-" || names.indexOf(GUESS[i][0]) >= 0) && GUESS[i][1].test(k)) return GUESS[i][0];
   return names.indexOf("Other") >= 0 ? "Other" : "-";
 }
-if (payeeKey("SHELL #1234") !== "shell" || catFor("Shell 88", {}, ["Car", "Other"]) !== "Car" || catFor("Shell 88", { shell: "Fun" }, ["Car", "Fun"]) !== "Fun"
+if (payeeKey("SHELL #1234") !== "shell" || payeeKey("Prime Video*2K4") !== "prime video" || payeeKey("McDonald's F553") !== "mcdonald s" || catFor("Shell 88", {}, ["Car", "Other"]) !== "Car" || catFor("Shell 88", { shell: "Fun" }, ["Car", "Fun"]) !== "Fun"
     || catFor("Shell", { shell: "Gone" }, ["Car"]) !== "Car" || catFor("Transfer to Savings", {}, ["Other"]) !== "-" || catFor("Bob's Shop", {}, ["Car"]) !== "-" || catFor("Bob's Shop", {}, ["Other"]) !== "Other")
   console.error("Wallet self-check failed: sorting");
 var RULES = {}; try { RULES = JSON.parse(localStorage.getItem("wallet-rules-v1")) || {}; } catch (e) {}
@@ -753,7 +753,7 @@ CATS.forEach(function (c) {
   amt.append(el("strong", null, money(c.spent)), document.createTextNode(c.budget ? " / " + money(c.budget) : ""));
   if (over) amt.append(el("span", "over", "  ▲ over"));
   var track = el("div", "track"), fill = el("div", "fill");
-  fill.style.width = (c.budget ? Math.min(100, c.spent / c.budget * 100) : c.spent ? 100 : 0) + "%";
+  fill.style.width = (c.budget ? Math.min(100, c.spent / c.budget * 100) : max ? c.spent / max * 100 : 0) + "%"; // no budget: the bar compares it with the biggest category
   if (over) fill.style.background = "var(--warn)";
   track.append(fill);
   row.append(el("span", null, c.name), amt, track);
@@ -1044,7 +1044,7 @@ document.querySelectorAll(".tile, .heat div, .nudges li").forEach(function (t, i
 </script>
 <script>
 // Settings sheet: pages that push in, like the iPhone Settings app. Every edit is saved to this browser's storage at once; Done redraws the board.
-var VERSION = 34;
+var VERSION = 35;
 addEventListener("keydown", function (e) { if (e.key === "Tab") document.documentElement.classList.add("keys"); });
 addEventListener("pointerdown", function () { document.documentElement.classList.remove("keys"); });
 (function () {
