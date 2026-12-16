@@ -282,6 +282,7 @@ body::after { content: ""; position: fixed; z-index: -1; width: 70vmax; height: 
 .motion .tx li { transition: transform .5s cubic-bezier(.32,.72,0,1), opacity .5s ease-out; transition-delay: calc(100ms + var(--i, 0) * 70ms); }
 .motion .panel:not(.in) .tx li { transform: translateX(-14px); opacity: 0; }
 .bars { display: flex; align-items: flex-end; gap: 8px; height: 180px; }
+.bars[hidden] { display: none; }
 .bar { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--text-2); font: 500 12px var(--body); font-variant-numeric: tabular-nums; cursor: pointer; }
 .bar i { display: block; flex: none; border-radius: 10px 10px 4px 4px; background: linear-gradient(#6b3a1c, #2a1a11); transform-origin: bottom; }
 .bar[aria-pressed=true] { color: var(--text); }
@@ -393,8 +394,8 @@ a.addrow { display: flex; align-items: center; justify-content: center; text-dec
   </section>
 
   <section class="panel" data-in="markets" aria-label="Investments">
-    <div class="cardhead"><h2>Investments</h2><span class="chip">Sample</span></div>
-    <div class="goalrow"><span class="num" id="invTotal"></span><span class="sub">put in over 6 months</span></div>
+    <div class="cardhead"><h2>Investments</h2><span class="chip" id="invChip">Sample</span></div>
+    <div class="goalrow"><span class="num" id="invTotal"></span><span class="sub" id="invSub">put in over 6 months</span></div>
     <div class="bars" id="bars"></div>
     <p class="detail" id="barNote">Tap a bar for that month.</p>
   </section>
@@ -765,6 +766,16 @@ INV.forEach(function (v, i) {
   });
   $("bars").append(b);
 });
+// Linked savings account: Investments is a set share of it (10%), not a sample. The made-up monthly bars are hidden.
+var INV_SHARE = 0.10;
+if (SAV) {
+  $("invTotal").textContent = money(SAV.balance * INV_SHARE);
+  $("invSub").textContent = "10% of your savings";
+  $("invChip").textContent = "Your bank"; $("invChip").classList.add("real");
+  $("bars").hidden = true;
+  $("barNote").textContent = "Your savings hold " + money(SAV.balance) + ". Ten percent of that is " + money(SAV.balance * INV_SHARE) + ".";
+  $("footNote").textContent = $("footNote").textContent.replace("Investments and markets are samples.", "Market prices are samples until you add a key in Settings.");
+}
 </script>
 <script>
 // Tabs: each section belongs to one tab; only the current tab's sections are shown.
@@ -809,7 +820,7 @@ document.querySelectorAll(".tile, .heat div, .nudges li").forEach(function (t, i
 </script>
 <script>
 // Settings sheet: pages that push in, like the iPhone Settings app. Every edit is saved to this browser's storage at once; Done redraws the board.
-var VERSION = 24;
+var VERSION = 25;
 addEventListener("keydown", function (e) { if (e.key === "Tab") document.documentElement.classList.add("keys"); });
 addEventListener("pointerdown", function () { document.documentElement.classList.remove("keys"); });
 (function () {
