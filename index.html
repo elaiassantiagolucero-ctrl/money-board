@@ -6,7 +6,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-512.png">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#0c0806">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -194,6 +194,121 @@ main { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
 .addrow { min-height: 50px; border: 0; border-radius: 999px; background: var(--inset); color: var(--blue); font: 600 17px var(--body); cursor: pointer; }
 .addrow:focus-visible, .rm:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
 .rm { grid-column: 1 / -1; justify-self: end; border: 0; background: none; color: var(--bad); font: 400 15px var(--body); min-height: 36px; cursor: pointer; }
+/* Ember look: after a finance dashboard picture I sent. Warm near-black with an orange glow, glass cards with a hairline edge, the balance on an orange card, one orange accent, mint for good news. Overrides the rules above. */
+:root { --bg: #0c0806; --panel: rgba(255,236,220,.055); --inset: rgba(255,236,220,.09); --line: rgba(255,236,220,.1); --text: #fff7f0; --text-2: #b3a49a; --blue: #f5812f; --good: #5fe3a1; --warn: #ffc857; --bad: #ff7a6b; }
+body::before { content: ""; position: fixed; inset: -15%; z-index: -1; background: radial-gradient(120% 55% at 90% -10%, rgba(245,129,47,.3), transparent 60%), radial-gradient(90% 45% at 0% 105%, rgba(245,129,47,.14), transparent 60%); }
+.panel, .group { border: 1px solid var(--line); box-shadow: inset 0 1px 0 rgba(255,255,255,.06); }
+.top, .sheetbar { background: rgba(12,8,6,.62); }
+.tabbar { background: rgba(12,8,6,.76); }
+.hero { margin-top: 6px; padding: 24px 18px 18px; border-radius: 26px; border: 1px solid rgba(255,200,160,.22); background: linear-gradient(165deg, rgba(245,129,47,.55) 0%, rgba(120,58,22,.35) 45%, rgba(28,18,12,.6) 100%); box-shadow: 0 24px 60px -30px rgba(245,129,47,.6), inset 0 1px 0 rgba(255,255,255,.14); }
+.hero h2, .hero .sub { color: rgba(255,247,240,.82); }
+.hero .chip { background: rgba(12,8,6,.55); }
+.actions button { background: rgba(255,236,220,.12); border: 1px solid var(--line); }
+.actions button:active { background: rgba(255,236,220,.2); }
+.actions button:last-child { background: var(--blue); border-color: transparent; color: #1a0d05; } /* dark text: white on this orange is too faint to read */
+.actions button:last-child:active { background: #ff9a50; }
+.hero [data-open]:focus-visible, .actions button:focus-visible { outline-color: var(--text); }
+#goalFill { background: var(--good); box-shadow: 0 0 14px rgba(95,227,161,.45); }
+/* Living motion: things keep moving while the app is open, not only when it loads. Only position, size and fade are animated so it stays smooth on a phone. All of it is off when the phone asks for reduced motion. */
+body::after { content: ""; position: fixed; z-index: -1; width: 70vmax; height: 70vmax; left: -30vmax; top: 30%; border-radius: 50%; background: radial-gradient(closest-side, rgba(245,129,47,.16), transparent); }
+.motion body::before { animation: drift 18s ease-in-out infinite alternate; }
+.motion body::after { animation: float 24s ease-in-out infinite alternate; }
+@keyframes drift { to { transform: translate3d(-6%, 4%, 0) scale(1.15); } }
+@keyframes float { to { transform: translate3d(40vw, -20vh, 0) scale(1.2); } }
+.hero { overflow: hidden; }
+.hero::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .6; background: radial-gradient(80% 60% at 20% 0%, rgba(255,170,100,.35), transparent 70%); }
+.motion .hero::before { animation: breathe 6s ease-in-out infinite alternate; }
+@keyframes breathe { from { opacity: .3; } to { opacity: 1; transform: translate3d(10%, 6%, 0); } }
+.motion .hero::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 45%; pointer-events: none; background: linear-gradient(100deg, transparent, rgba(255,255,255,.13), transparent); animation: sheen 7s ease-in-out infinite; }
+@keyframes sheen { 0%, 55% { transform: translateX(-120%) skewX(-12deg); } 100% { transform: translateX(340%) skewX(-12deg); } }
+.fill { overflow: hidden; }
+.motion .fill::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,.5), transparent); animation: shimmer 3.2s ease-in-out infinite; }
+@keyframes shimmer { from { transform: translateX(-100%); } 60%, to { transform: translateX(100%); } }
+.motion .pace { animation: pulse 2.4s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .4; } }
+.motion .tile, .motion .heat div { animation: glow 5s ease-in-out infinite alternate; animation-delay: calc(var(--i, 0) * -.7s); }
+@keyframes glow { to { filter: brightness(1.2); } }
+.motion main > [data-in] { animation: tabin .55s cubic-bezier(.32,.72,0,1) backwards; }
+.motion main > .panel ~ .panel { animation-delay: .07s; }
+@keyframes tabin { from { opacity: 0; transform: translateY(18px) scale(.98); } }
+.tabbar button::after { content: ""; width: 4px; height: 4px; border-radius: 50%; background: var(--blue); opacity: 0; transform: scale(0); }
+.tabbar button[aria-current=page]::after { opacity: 1; transform: scale(1); }
+.tabbar button[aria-current=page] svg { transform: translateY(-2px) scale(1.14); }
+.motion .tabbar button svg, .motion .tabbar button::after, .motion .actions button, .motion .addrow, .motion .top button { transition: transform .45s cubic-bezier(.34,1.56,.64,1), opacity .3s, background .2s; }
+.motion .tabbar button:active svg { transform: scale(.86); }
+.motion .actions button:active, .motion .addrow:active, .motion .top button:active { transform: scale(.95); }
+/* More sections after the same picture: balance over time, a card stack, recent transactions, investments. All four show samples until there is real history to draw. */
+.cardhead .chip { color: var(--text-2); background: var(--inset); }
+.seg { display: flex; gap: 6px; }
+.seg button { flex: 1; min-height: 44px; border: 1px solid transparent; border-radius: 999px; background: none; color: var(--text-2); font: 600 15px var(--body); cursor: pointer; }
+.seg button[aria-pressed=true] { background: var(--inset); border-color: var(--line); color: var(--text); }
+.seg button:focus-visible, .card:focus-visible, .bar:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.chart { position: relative; height: 150px; touch-action: pan-y; }
+.chart svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.ln { fill: none; stroke: var(--blue); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.dot { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px rgba(245,129,47,.35); pointer-events: none; }
+.motion .dot { transition: left .25s cubic-bezier(.32,.72,0,1), top .25s cubic-bezier(.32,.72,0,1); }
+.motion .dot::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid var(--blue); animation: ping 2.2s ease-out infinite; }
+@keyframes ping { from { transform: scale(.6); opacity: 1; } to { transform: scale(2.4); opacity: 0; } }
+.motion .ln { stroke-dasharray: 1; }
+.motion .panel:not(.in) .ln { stroke-dashoffset: 1; }
+.motion .panel.in .ln { animation: draw 1.3s cubic-bezier(.32,.72,0,1) backwards; }
+.motion .panel.in .ar { animation: fadein 1s ease-out .5s backwards; }
+.motion .panel:not(.in) .ar { opacity: 0; }
+@keyframes draw { from { stroke-dashoffset: 1; } }
+@keyframes fadein { from { opacity: 0; } }
+.stack { display: flex; flex-direction: column; }
+.card { position: relative; overflow: hidden; text-align: left; border: 1px solid rgba(255,200,160,.18); border-radius: 18px; padding: 14px 16px; margin-top: -10px; color: var(--text); font: 500 15px var(--body); cursor: pointer; background: linear-gradient(160deg, #3a2416, #1c130e); box-shadow: 0 -8px 20px -12px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.08); }
+.card:first-child { margin-top: 0; }
+.card[aria-expanded=true] { background: linear-gradient(160deg, #6a3a1c, #23160f); }
+.card .line { display: flex; justify-content: space-between; gap: 10px; font-variant-numeric: tabular-nums; }
+.card[aria-expanded=true] .line span:last-child { opacity: 0; }
+.card .more { display: grid; grid-template-rows: 0fr; }
+.card[aria-expanded=true] .more { grid-template-rows: 1fr; }
+.card .more > span { position: relative; overflow: hidden; display: block; min-height: 0; }
+.card .sub { display: block; padding-top: 38px; }
+.card .num { display: block; font-size: 30px; line-height: 1.2; }
+.sim { position: absolute; right: 0; top: 16px; width: 36px; height: 27px; border-radius: 6px; background: linear-gradient(135deg, #eadbc6, #a8957d); }
+.motion .card .more { transition: grid-template-rows .5s cubic-bezier(.32,.72,0,1); }
+.motion .card, .motion .card .line span { transition: transform .35s cubic-bezier(.34,1.56,.64,1), opacity .3s; }
+.motion .card:active { transform: scale(.98); }
+.motion .card[aria-expanded=true]::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 45%; pointer-events: none; background: linear-gradient(100deg, transparent, rgba(255,255,255,.1), transparent); animation: sheen 8s ease-in-out 2s infinite backwards; }
+.tx { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.tx li { display: grid; grid-template-columns: 40px 1fr auto; gap: 0 12px; align-items: center; padding: 10px 12px; border-radius: 16px; background: var(--inset); }
+.tx i { grid-row: span 2; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: rgba(245,129,47,.18); color: var(--blue); font: 700 17px var(--body); }
+.tx b { font-weight: 600; font-size: 16px; }
+.tx .amt { grid-row: span 2; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tx .sub { grid-column: 2; font-size: 13px; }
+.motion .tx li { transition: transform .5s cubic-bezier(.32,.72,0,1), opacity .5s ease-out; transition-delay: calc(100ms + var(--i, 0) * 70ms); }
+.motion .panel:not(.in) .tx li { transform: translateX(-14px); opacity: 0; }
+.bars { display: flex; align-items: flex-end; gap: 8px; height: 180px; }
+.bar { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--text-2); font: 500 12px var(--body); font-variant-numeric: tabular-nums; cursor: pointer; }
+.bar i { display: block; flex: none; border-radius: 10px 10px 4px 4px; background: linear-gradient(#6b3a1c, #2a1a11); transform-origin: bottom; }
+.bar[aria-pressed=true] { color: var(--text); }
+.bar[aria-pressed=true] i { background: linear-gradient(var(--good), #1d6b4a); box-shadow: 0 0 22px -4px rgba(95,227,161,.6); }
+.motion .bar i { transition: transform .8s cubic-bezier(.32,.72,0,1); transition-delay: calc(var(--i, 0) * 70ms); }
+.motion .panel:not(.in) .bar i { transform: scaleY(0); }
+.motion .bar[aria-pressed=true] i { animation: glow 2.4s ease-in-out infinite alternate; }
+/* Pop-ups when you tap, and lifts when a mouse hovers (desktop only). */
+.chart { margin-top: 44px; }
+.tip { position: absolute; transform: translate(-50%, calc(-100% - 14px)); display: flex; flex-direction: column; padding: 6px 10px; border-radius: 12px; background: #fff; color: #1a0d05; font: 500 12px/1.3 var(--body); white-space: nowrap; pointer-events: none; box-shadow: 0 10px 24px -10px rgba(0,0,0,.8); }
+.tip b { font-size: 14px; font-variant-numeric: tabular-nums; }
+.bar .v { align-self: center; padding: 3px 8px; border-radius: 999px; }
+.bar[aria-pressed=true] .v { background: var(--good); color: #06281a; font-weight: 700; }
+@keyframes pop { from { opacity: 0; scale: .6; } }
+.motion .tip { transition: left .25s cubic-bezier(.32,.72,0,1), top .25s cubic-bezier(.32,.72,0,1); animation: pop .45s cubic-bezier(.34,1.56,.64,1) backwards; }
+.motion .bar[aria-pressed=true] .v, .motion .seg button[aria-pressed=true] { animation: pop .45s cubic-bezier(.34,1.56,.64,1); }
+.motion .tile.on { animation: pop .45s cubic-bezier(.34,1.56,.64,1), glow 5s ease-in-out infinite alternate; }
+.motion .panel { transition: transform .5s cubic-bezier(.32,.72,0,1), opacity .7s ease-out, border-color .3s; }
+@media (hover: hover) {
+  .motion .panel.in:hover { transform: translateY(-3px); border-color: rgba(255,200,160,.3); }
+  .motion .card:hover, .motion .actions button:hover, .motion .addrow:hover, .motion .top button:hover { transform: translateY(-2px); }
+  .motion .tx li:hover, .motion .nudges li:hover { transform: translateX(4px); transition-delay: 0s; }
+  .motion .tile:hover, .motion .heat div:hover { transform: scale(1.04); z-index: 1; transition-delay: 0s; }
+  .motion .bar:hover i { filter: brightness(1.3); }
+  .motion .bar:hover, .motion .seg button:hover, .tabbar button:hover { color: var(--text); }
+  .motion .tabbar button:hover svg { transform: translateY(-3px); }
+}
 </style>
 </head>
 <body>
@@ -211,6 +326,13 @@ main { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
     <div class="actions"><button type="button" data-open="spent">Update spending</button><button type="button" data-open="budget">Budgets</button></div>
   </section>
 
+  <section class="panel" data-in="home" aria-label="Balance over time">
+    <div class="cardhead"><h2>Balance over time</h2><span class="chip">Sample</span></div>
+    <div class="seg" id="range" role="group" aria-label="Time range"></div>
+    <div class="chart" id="chart" role="img"></div>
+    <div class="goalrow"><span class="sub" id="chartNote"></span><span class="sub" id="chartChg"></span></div>
+  </section>
+
   <section class="panel" data-in="home" aria-label="Savings goal" data-open="spent" role="button" tabindex="0">
     <h2>Saved this month</h2>
     <div class="goalrow">
@@ -226,6 +348,16 @@ main { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
     <ul class="nudges" id="nudges"></ul>
   </section>
 
+  <section class="panel" data-in="home" aria-label="My cards">
+    <div class="cardhead"><h2>My cards</h2><span class="chip">Sample</span></div>
+    <div class="stack" id="stack"></div>
+  </section>
+
+  <section class="panel" data-in="home" aria-label="Recent transactions">
+    <div class="cardhead"><h2>Recent transactions</h2><span class="chip">Sample</span></div>
+    <ul class="tx" id="tx"></ul>
+  </section>
+
   <section class="panel" data-in="spending" aria-label="Spending map">
     <h2>Where it went</h2>
     <div class="map" id="map"></div>
@@ -236,6 +368,13 @@ main { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
     <div class="cardhead"><h2>Against budget</h2><button type="button" id="editRows">Edit</button></div>
     <div class="rows" id="rows"></div>
     <button type="button" class="addrow" id="addCat">+ Add category</button>
+  </section>
+
+  <section class="panel" data-in="markets" aria-label="Investments">
+    <div class="cardhead"><h2>Investments</h2><span class="chip">Sample</span></div>
+    <div class="goalrow"><span class="num" id="invTotal"></span><span class="sub">put in over 6 months</span></div>
+    <div class="bars" id="bars"></div>
+    <p class="detail" id="barNote">Tap a bar for that month.</p>
   </section>
 
   <section class="panel" data-in="markets" aria-label="Markets">
@@ -376,7 +515,7 @@ var STORE = "money-board-v1", REAL = false;
 })();
 if (REAL) {
   var chip = document.querySelector(".chip"); chip.textContent = "Your numbers"; chip.classList.add("real");
-  $("footNote").textContent = "Balance and spending are your numbers, saved on this phone only. Markets are still samples.";
+  $("footNote").textContent = "Balance and spending are your numbers, saved on this phone only. The chart, cards, transactions and markets are still samples.";
 }
 
 var now = new Date(), day = now.getDate(), dim = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
@@ -398,7 +537,7 @@ nudgesFor(CATS, GOAL, pace).forEach(function (n) {
 });
 
 // Spending map: one green ramp, darker to brighter with the amount (sequential, single hue).
-var RAMP = ["#0d4428", "#115634", "#15683f", "#197a4a", "#1d8c55"];
+var RAMP = ["#4a2412", "#633016", "#7d3c1a", "#99481d", "#b55520"];
 var sorted = CATS.filter(function (c) { return c.spent > 0; }).sort(function (a, b) { return b.spent - a.spent; });
 var max = sorted.length ? sorted[0].spent : 0, totalSpent = sorted.reduce(function (s, c) { return s + c.spent; }, 0);
 if (!sorted.length) $("detail").textContent = "No spending entered yet.";
@@ -445,6 +584,78 @@ STOCKS.forEach(function (s) {
   tr.append(el("td", null, s.t), el("td", null, "$" + s.price.toFixed(2)), el("td", s.chg > 0 ? "up" : s.chg < 0 ? "down" : null, chgText(s.chg)));
   $("watch").append(tr);
 });
+
+// Sections added after the dashboard picture. All samples: the app keeps no history, cards or transactions yet.
+var HIST = (function () { // a year of daily balances that ends on today's balance
+  var a = 7, m = [1], i;
+  for (i = 1; i < 365; i++) { a = (a * 1664525 + 1013904223) % 4294967296; m.unshift(Math.max(.55, Math.min(1.25, m[0] + (a / 4294967296 - .52) * .06))); }
+  return m.map(function (x) { return BALANCE * x; });
+})();
+if (HIST.length !== 365 || HIST[364] !== BALANCE) console.error("Wallet self-check failed: balance history");
+
+function drawChart(days) {
+  var all = HIST.slice(-days), n = Math.min(all.length, 60), pts = [], i;
+  for (i = 0; i < n; i++) { var k = Math.round(i * (all.length - 1) / (n - 1)); pts.push({ v: all[k], ago: all.length - 1 - k }); }
+  var lo = Math.min.apply(null, all), hi = Math.max.apply(null, all), span = hi - lo || 1;
+  var box = $("chart"), W = box.clientWidth || 300, H = 150, pad = 8;
+  var xy = pts.map(function (p, i) { return [i / (n - 1) * W, pad + (1 - (p.v - lo) / span) * (H - 2 * pad)]; });
+  var d = "M" + xy.map(function (p) { return p[0].toFixed(1) + " " + p[1].toFixed(1); }).join("L");
+  // Only numbers worked out above go into this markup.
+  box.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="arg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f5812f" stop-opacity=".45"/><stop offset="1" stop-color="#f5812f" stop-opacity="0"/></linearGradient></defs><path class="ar" fill="url(#arg)" d="' + d + 'L' + W + ' ' + H + 'L0 ' + H + 'Z"/><path class="ln" pathLength="1" d="' + d + '"/></svg><div class="dot"></div><div class="tip"></div>';
+  var dot = box.querySelector(".dot"), tip = box.lastChild, first = all[0], last = all[all.length - 1], chg = first ? (last - first) / Math.abs(first) * 100 : 0;
+  function show(i) {
+    dot.style.left = xy[i][0] / W * 100 + "%"; dot.style.top = xy[i][1] / H * 100 + "%";
+    var when = new Date(now.getFullYear(), now.getMonth(), now.getDate() - pts[i].ago);
+    tip.style.left = "clamp(48px, " + xy[i][0] / W * 100 + "%, calc(100% - 48px))"; tip.style.top = dot.style.top; // clamp keeps the pop-up inside the card
+    tip.replaceChildren(el("span", null, when.toLocaleDateString("en-US", { month: "short", day: "numeric" })), el("b", null, money(pts[i].v)));
+  }
+  show(n - 1);
+  $("chartNote").textContent = "Low " + money(lo) + " · High " + money(hi);
+  box.onpointermove = box.onpointerdown = function (e) { var r = box.getBoundingClientRect(); show(Math.max(0, Math.min(n - 1, Math.round((e.clientX - r.left) / r.width * (n - 1))))); };
+  $("chartChg").textContent = chgText(chg); $("chartChg").className = "sub " + (chg > 0 ? "up" : chg < 0 ? "down" : "");
+  box.setAttribute("aria-label", "Balance over the last " + days + " days: from " + money(first) + " to " + money(last) + ", low " + money(lo) + ", high " + money(hi) + ".");
+}
+[["1M", 30, "1 month"], ["3M", 90, "3 months"], ["6M", 182, "6 months"], ["1Y", 365, "1 year"]].forEach(function (r) {
+  var b = el("button", null, r[0]); b.type = "button"; b.setAttribute("aria-label", r[2]); b.setAttribute("aria-pressed", r[1] === 182);
+  b.addEventListener("click", function () { $("range").querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", x === b); }); drawChart(r[1]); });
+  $("range").append(b);
+});
+drawChart(182);
+
+// Card stack: tap a card to open it; the others fold down to a strip.
+var CARDS = [{ name: "Savings", last: "1907", amt: 3140 }, { name: "Credit card", last: "3350", amt: -412 }, { name: "Checking", last: "4821", amt: BALANCE }];
+CARDS.forEach(function (c, i) {
+  var b = el("button", "card"), line = el("span", "line"), more = el("span", "more"), inner = el("span");
+  b.type = "button"; b.setAttribute("aria-expanded", i === CARDS.length - 1);
+  line.append(el("span", null, c.name + " ••" + c.last), el("span", null, money(c.amt)));
+  inner.append(el("span", "sim"), el("span", "sub", "Balance"), el("span", "num", money(c.amt)));
+  more.append(inner); b.append(line, more);
+  b.addEventListener("click", function () { $("stack").querySelectorAll(".card").forEach(function (x) { x.setAttribute("aria-expanded", x === b); }); });
+  $("stack").append(b);
+});
+
+var TX = [{ name: "Paycheck", ago: 1, amt: 1240 }, { name: "Grocery store", ago: 1, amt: -64.2 }, { name: "Fuel", ago: 2, amt: -48 }, { name: "Phone bill", ago: 4, amt: -80 }, { name: "Streaming", ago: 5, amt: -15.99 }];
+TX.forEach(function (t, i) {
+  var li = el("li"), ic = el("i", null, t.name.charAt(0)), when = new Date(now.getFullYear(), now.getMonth(), now.getDate() - t.ago);
+  li.style.setProperty("--i", i); ic.setAttribute("aria-hidden", "true");
+  li.append(ic, el("b", null, t.name), el("span", "amt " + (t.amt > 0 ? "up" : "down"), (t.amt > 0 ? "+$" : "-$") + Math.abs(t.amt).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })), el("span", "sub", when.toLocaleDateString("en-US", { month: "short", day: "numeric" })));
+  $("tx").append(li);
+});
+
+// Investments: money put in per month, newest on the right. Tap a bar to pick that month.
+var INV = [200, 300, 400, 400, 500, 400], invMax = Math.max.apply(null, INV);
+$("invTotal").textContent = money(INV.reduce(function (s, v) { return s + v; }, 0));
+INV.forEach(function (v, i) {
+  var b = el("button", "bar"), bar = el("i"), when = new Date(now.getFullYear(), now.getMonth() - (INV.length - 1 - i), 1);
+  b.type = "button"; b.style.setProperty("--i", i); b.setAttribute("aria-pressed", INV.indexOf(invMax) === i);
+  bar.style.height = v / invMax * 68 + "%";
+  b.append(el("span", "v", money(v)), bar, el("span", null, when.toLocaleDateString("en-US", { month: "short" })));
+  b.addEventListener("click", function () {
+    $("bars").querySelectorAll(".bar").forEach(function (x) { x.setAttribute("aria-pressed", x === b); });
+    $("barNote").textContent = money(v) + " put in during " + when.toLocaleDateString("en-US", { month: "long" }) + ".";
+  });
+  $("bars").append(b);
+});
 </script>
 <script>
 // Tabs: each section belongs to one tab; only the current tab's sections are shown.
@@ -489,7 +700,7 @@ document.querySelectorAll(".tile, .heat div, .nudges li").forEach(function (t, i
 </script>
 <script>
 // Settings sheet: pages that push in, like the iPhone Settings app. Every edit is saved to this browser's storage at once; Done redraws the board.
-var VERSION = 13;
+var VERSION = 14;
 (function () {
   var dlg = $("settings"), form = $("setForm"), dirty = false, warned = false;
   function field(name, label, min) {
