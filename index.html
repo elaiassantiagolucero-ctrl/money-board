@@ -323,7 +323,9 @@ html:not(.keys) :focus-visible { outline: none !important; }
 .cardhead .chip.real { color: var(--good); background: rgba(95,227,161,.14); }
 .tx b, .card .line span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bankbtn { justify-content: center; color: var(--blue); font-weight: 600; }
-#bankToken, #mktKey, #mktSyms { text-align: left; }
+#bankToken, #mktSyms { text-align: left; }
+/* TradingView frame on the Markets tab. */
+.tv iframe { display: block; width: 100%; height: 560px; border: 0; border-radius: 16px; color-scheme: light; } /* matching the frame's own scheme keeps its background see-through */
 /* A link dressed as the pill button, for jumping out to the bank app. */
 a.addrow { display: flex; align-items: center; justify-content: center; text-decoration: none; }
 /* Budget card editing: one amount box and a round X per row, and a name box in the app's own style for a new category. */
@@ -435,10 +437,9 @@ a.addrow { display: flex; align-items: center; justify-content: center; text-dec
   </section>
 
   <section class="panel" data-in="markets" aria-label="Markets">
-    <div class="cardhead"><h2>Markets</h2><span class="chip" id="mktChip">Sample</span></div>
-    <div class="heat" id="heat"></div>
-    <table class="watch" id="watch" aria-label="Watchlist"></table>
-    <p class="sub" id="mktNote">Made-up tickers and prices. For real ones, open Settings, then Markets. This page only shows prices; it doesn't buy or sell.</p>
+    <div class="cardhead"><h2>Markets</h2><span class="chip real">Live</span></div>
+    <div class="tv" id="tv"></div>
+    <p class="sub" id="mktNote">Live charts and prices from TradingView; they need internet. Tap a name to see its chart. The starter list is widely followed funds and companies, not advice on what to buy. Change it in Settings, then Markets. This page only shows prices; it doesn't buy or sell.</p>
   </section>
 
   <p class="foot" id="footNote">Every figure here is a sample. Tap the button at the top right to enter your own.</p>
@@ -468,7 +469,7 @@ a.addrow { display: flex; align-items: center; justify-content: center; text-dec
       </div>
       <div class="group">
         <button type="button" class="field nav" data-go="bank"><i class="ic" style="background:#8e8e93" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor"><path d="M9 1.5 1.5 6v1.5h15V6zM3 9h2.2v5H3zm4.9 0h2.2v5H7.9zm4.9 0H15v5h-2.2zM1.5 15h15v1.8h-15z"/></svg></i><span>Bank</span><span class="val" id="bankSum">Not connected</span></button>
-        <button type="button" class="field nav" data-go="market"><i class="ic" style="background:#f5812f" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 13l4.5-4.5 3 3L16 5M11.5 5H16v4.5"/></svg></i><span>Markets</span><span class="val" id="mktSum">Sample</span></button>
+        <button type="button" class="field nav" data-go="market"><i class="ic" style="background:#f5812f" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 13l4.5-4.5 3 3L16 5M11.5 5H16v4.5"/></svg></i><span>Markets</span></button>
       </div>
       <div class="group"><button type="button" class="field destructive" id="setReset">Reset to sample numbers</button></div>
       <p class="sub note">Your numbers are saved on this phone only and are never sent anywhere. Clearing this site's data in your browser erases them.</p>
@@ -488,16 +489,11 @@ a.addrow { display: flex; align-items: center; justify-content: center; text-dec
     </section>
     <section class="page" id="pg-market" data-title="Markets" hidden>
       <div class="group">
-        <div class="field"><span>Status</span><span class="val" id="mktStatus">Sample prices</span></div>
-      </div>
-      <div class="group">
-        <label class="field"><span>Finnhub key</span><input id="mktKey" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste it here" style="width:58%"></label>
         <label class="field"><span>Stocks</span><input id="mktSyms" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" style="width:58%"></label>
-        <button type="button" class="field bankbtn" id="mktSave">Save and update</button>
-        <button type="button" class="field destructive" id="mktDrop" hidden>Go back to sample prices</button>
+        <button type="button" class="field bankbtn" id="mktSave">Save</button>
       </div>
-      <p class="sub note">1. Make a free account at finnhub.io.<br>2. Copy the API key from its dashboard.<br>3. Paste it above and press Save and update.<br>Stocks: up to 9 US ticker symbols with commas between them, like SPY, AAPL, TSLA.</p>
-      <p class="sub note">The key is kept on this phone only. It can only read prices; it has nothing to do with your bank. Prices update when you open Wallet, at most every 5 minutes.</p>
+      <p class="sub note">Up to 12 ticker symbols with commas between them, like SPY, AAPL, TSLA. If one shows no price, put its exchange in front, like NASDAQ:AAPL.</p>
+      <p class="sub note">The charts come from TradingView in their own frame. It sees this list and nothing else: it cannot read your bank numbers.</p>
       <p class="sub note" id="mktMsg" role="status"></p>
     </section>
     <section class="page" id="pg-bank" data-title="Bank" hidden>
@@ -537,11 +533,6 @@ var CATS = [
   { name: "Computer", spent: 120, budget: 150 },
   { name: "Other", spent: 95, budget: 150 },
   { name: "Phone", spent: 80, budget: 80 }
-];
-var STOCKS = [
-  { t: "AAA", price: 182.4, chg: 1.2 }, { t: "BBB", price: 64.1, chg: -0.8 },
-  { t: "CCC", price: 410.75, chg: 2.4 }, { t: "DDD", price: 27.3, chg: -1.5 },
-  { t: "EEE", price: 95.6, chg: 0.3 }, { t: "FFF", price: 12.85, chg: 0 }
 ];
 
 function money(n) { n = Math.round(n); return (n < 0 ? "-$" : "$") + Math.abs(n).toLocaleString("en-US"); }
@@ -609,7 +600,7 @@ var STORE = "money-board-v1", REAL = false, REMOVED = []; // REMOVED: built-in c
 })();
 if (REAL) {
   var chip = document.querySelector(".chip"); chip.textContent = "Your numbers"; chip.classList.add("real");
-  $("footNote").textContent = "Balance and spending are your numbers, saved on this phone only. The chart, cards, transactions and markets are still samples.";
+  $("footNote").textContent = "Balance and spending are your numbers, saved on this phone only. The chart, cards, transactions and investments are still samples.";
 }
 
 // Bank link (SimpleFIN Bridge, read-only). The key and everything it fetches live in this browser's storage only; none of it is in this page's files.
@@ -618,7 +609,7 @@ var LINKED = !!(BANK && BANK.accounts && BANK.accounts.length);
 if (LINKED) {
   BALANCE = BANK.accounts.reduce(function (s, a) { return s + a.balance; }, 0);
   document.querySelectorAll(".hero .chip, .bankchip").forEach(function (c) { c.textContent = "Your bank"; c.classList.add("real"); });
-  $("footNote").textContent = "Balance, cards and transactions come from your bank and are kept on this phone only. Spending is sorted from your bank transactions; a category with none keeps what you typed. Investments and markets are samples.";
+  $("footNote").textContent = "Balance, cards and transactions come from your bank and are kept on this phone only. Spending is sorted from your bank transactions; a category with none keeps what you typed. Investments are samples.";
 }
 
 var now = new Date(), day = now.getDate(), dim = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
@@ -728,39 +719,24 @@ CATS.forEach(function (c) {
   $("rows").append(row);
 });
 
-// Heat map: green arm and red arm around a neutral gray; the sign and arrow repeat the meaning in text.
-function heatColor(chg) {
-  if (chg === 0) return "#383838";
-  var strong = Math.abs(chg) >= 1.5, mid = Math.abs(chg) >= 0.6;
-  return chg > 0 ? (strong ? "#0a8a1f" : mid ? "#1f6b2c" : "#2f4a33") : (strong ? "#b93334" : mid ? "#7d3434" : "#4d3636");
-}
 function chgText(chg) { return (chg > 0 ? "▲ +" : chg < 0 ? "▼ " : "") + chg.toFixed(1) + "%"; }
-// Real prices (Finnhub, read-only). The key and the prices it fetched live in this browser's storage only.
-// Pure: one Finnhub quote as a watchlist row, or null when Finnhub does not know the symbol (it answers with zeros).
-function quoteRow(sym, j) { return j && j.c > 0 ? { t: sym, price: Number(j.c), chg: Number(j.dp) || 0 } : null; }
-// Pure: the typed stock list as clean symbols, no repeats, 9 at most (the grid is 3 wide and the free plan has a per-minute limit).
+// Markets: TradingView's market-overview widget, loaded as a plain frame. No TradingView script runs in this page, so it cannot read anything stored here.
+// Pure: the typed stock list as clean symbols (an exchange in front is allowed, like NASDAQ:AAPL), no repeats, 12 at most.
 function symsFrom(text) {
-  return String(text).toUpperCase().split(/[\s,]+/).filter(function (x, i, a) { return /^[A-Z][A-Z.\-]{0,7}$/.test(x) && a.indexOf(x) === i; }).slice(0, 9);
+  return String(text).toUpperCase().split(/[\s,]+/).filter(function (x, i, a) { return /^([A-Z]{2,10}:)?[A-Z][A-Z.\-]{0,7}$/.test(x) && a.indexOf(x) === i; }).slice(0, 12);
 }
-if (quoteRow("X", { c: 0 }) !== null || quoteRow("X", { c: 5, dp: 1.5 }).chg !== 1.5 || symsFrom("spy, aapl aapl,1x,brk.b").join() !== "SPY,AAPL,BRK.B") console.error("Wallet self-check failed: markets");
+if (symsFrom("spy, aapl aapl,1x,brk.b nasdaq:msft").join() !== "SPY,AAPL,BRK.B,NASDAQ:MSFT") console.error("Wallet self-check failed: markets");
 var MKT = null; try { MKT = JSON.parse(localStorage.getItem("wallet-market-v1")); } catch (e) {}
+var MKT_SYMS = MKT && MKT.syms && MKT.syms.length ? symsFrom(MKT.syms.join(",")) : ["AMEX:SPY", "NASDAQ:QQQ", "AMEX:DIA", "AMEX:VTI", "NASDAQ:AAPL", "NASDAQ:MSFT", "NASDAQ:NVDA", "NASDAQ:AMZN", "NASDAQ:TSLA"];
 function drawStocks() {
-  if (MKT && MKT.quotes && MKT.quotes.length) {
-    STOCKS = MKT.quotes;
-    $("mktChip").textContent = "Live"; $("mktChip").classList.add("real");
-    $("mktNote").textContent = "Real prices from Finnhub, as of " + new Date(MKT.last).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + ". The percent is the change since yesterday's close. This page only shows prices; it doesn't buy or sell.";
-  }
-  $("heat").textContent = ""; $("watch").textContent = "";
-  STOCKS.forEach(stockRow);
-}
-function stockRow(s) {
-  var d = el("div", null, s.t);
-  d.style.background = heatColor(s.chg);
-  d.append(el("b", null, chgText(s.chg)));
-  $("heat").append(d);
-  var tr = el("tr");
-  tr.append(el("td", null, s.t), el("td", null, "$" + s.price.toFixed(2)), el("td", s.chg > 0 ? "up" : s.chg < 0 ? "down" : null, chgText(s.chg)));
-  $("watch").append(tr);
+  var cfg = { colorTheme: "dark", dateRange: "1M", showChart: true, locale: "en", isTransparent: true, showSymbolLogo: true, showFloatingTooltip: false, width: "100%", height: "100%",
+    tabs: [
+      { title: "My list", symbols: MKT_SYMS.map(function (x) { return { s: x }; }) },
+      { title: "Markets", symbols: [{ s: "FOREXCOM:SPXUSD", d: "S&P 500" }, { s: "FOREXCOM:NSXUSD", d: "Nasdaq 100" }, { s: "FOREXCOM:DJI", d: "Dow Jones" }, { s: "BITSTAMP:BTCUSD", d: "Bitcoin" }] }
+    ] };
+  var fr = el("iframe"); fr.title = "Live market prices and charts from TradingView"; fr.loading = "lazy";
+  fr.src = "https://www.tradingview-widget.com/embed-widget/market-overview/?locale=en#" + encodeURIComponent(JSON.stringify(cfg));
+  $("tv").textContent = ""; $("tv").append(fr);
 }
 drawStocks();
 
@@ -907,7 +883,7 @@ if (SAV) {
   $("invChip").textContent = "Your bank"; $("invChip").classList.add("real");
   $("bars").hidden = true;
   $("barNote").textContent = "Your savings hold " + money(SAV.balance) + ". Ten percent of that is " + money(SAV.balance * INV_SHARE) + ".";
-  $("footNote").textContent = $("footNote").textContent.replace("Investments and markets are samples.", "Market prices are samples until you add a key in Settings.");
+  $("footNote").textContent = $("footNote").textContent.replace("Investments are samples.", "Market prices come live from TradingView.");
 }
 </script>
 <script>
@@ -953,7 +929,7 @@ document.querySelectorAll(".tile, .heat div, .nudges li").forEach(function (t, i
 </script>
 <script>
 // Settings sheet: pages that push in, like the iPhone Settings app. Every edit is saved to this browser's storage at once; Done redraws the board.
-var VERSION = 27;
+var VERSION = 28;
 addEventListener("keydown", function (e) { if (e.key === "Tab") document.documentElement.classList.add("keys"); });
 addEventListener("pointerdown", function () { document.documentElement.classList.remove("keys"); });
 (function () {
@@ -1115,47 +1091,16 @@ addEventListener("pointerdown", function () { document.documentElement.classList
     bankPull(bank).then(function () { if (!dlg.open && !document.querySelector(".editing")) location.reload(); }).catch(function () {}); // quiet: the Bank page's Update now shows the reason
   }
 
-  // Markets page. This phone asks Finnhub directly for each price; the key never leaves it except to Finnhub.
-  var MKEY = "wallet-market-v1", mkt = MKT && MKT.key ? MKT : null, mmsg = $("mktMsg");
-  function mktPull(m) {
-    return Promise.all(m.syms.map(function (sym) {
-      return fetch("https://finnhub.io/api/v1/quote?symbol=" + encodeURIComponent(sym) + "&token=" + encodeURIComponent(m.key))
-        .then(function (r) {
-          if (!r.ok) throw new Error(r.status === 401 ? "Finnhub did not accept that key. Copy it again from finnhub.io." : r.status === 429 ? "Finnhub says too many requests. Try again in a minute." : "Finnhub answered with error " + r.status + ". Try again later.");
-          return r.json();
-        })
-        .then(function (j) { return quoteRow(sym, j); });
-    })).then(function (rows) {
-      rows = rows.filter(Boolean);
-      if (!rows.length) throw new Error("Finnhub did not know any of those stocks. Check the symbols.");
-      m.quotes = rows; m.last = m.tried = Date.now();
-      localStorage.setItem(MKEY, JSON.stringify(m));
-      MKT = m; drawStocks();
-    });
-  }
-  $("mktSyms").value = (mkt ? mkt.syms : ["SPY", "QQQ", "DIA", "AAPL", "TSLA", "NVDA"]).join(", ");
-  if (mkt) { $("mktKey").value = mkt.key; $("mktDrop").hidden = false; $("mktSum").textContent = "Live"; $("mktStatus").textContent = "Real prices"; }
-  ["mktKey", "mktSyms"].forEach(function (id) { $(id).addEventListener("input", function (e) { e.stopPropagation(); }); }); // keep these out of the numbers form's save
+  // Markets page: the list of stocks the TradingView frame shows. Kept on this phone.
+  $("mktSyms").value = MKT_SYMS.join(", ");
+  $("mktSyms").addEventListener("input", function (e) { e.stopPropagation(); }); // keep it out of the numbers form's save
   $("mktSave").addEventListener("click", function () {
-    var m = { key: $("mktKey").value.trim(), syms: symsFrom($("mktSyms").value) };
-    if (!/^[A-Za-z0-9]{10,64}$/.test(m.key)) { mmsg.textContent = "That does not look like a Finnhub key. Copy it again from finnhub.io."; return; }
-    if (!m.syms.length) { mmsg.textContent = "Type at least one stock symbol, like SPY."; return; }
-    mmsg.textContent = "Getting prices…";
-    mktPull(m).then(function () {
-      var missing = m.syms.filter(function (x) { return !m.quotes.some(function (q) { return q.t === x; }); });
-      mmsg.textContent = "Saved. Real prices are on the Markets tab." + (missing.length ? " Finnhub did not know: " + missing.join(", ") + "." : "");
-      $("mktDrop").hidden = false; $("mktSum").textContent = "Live"; $("mktStatus").textContent = "Real prices";
-    }).catch(function (e) { mmsg.textContent = e.message && !/fetch/i.test(e.message) ? e.message : "Could not reach Finnhub. Check your internet and try again."; });
+    var syms = symsFrom($("mktSyms").value);
+    if (!syms.length) { $("mktMsg").textContent = "Type at least one stock symbol, like SPY."; return; }
+    try { localStorage.setItem("wallet-market-v1", JSON.stringify({ syms: syms })); } catch (e) {} // also drops any old Finnhub key
+    MKT_SYMS = syms; $("mktSyms").value = syms.join(", "); drawStocks();
+    $("mktMsg").textContent = "Saved. Your list is on the Markets tab.";
   });
-  $("mktDrop").addEventListener("click", function () {
-    if (!confirm("Erase the Finnhub key from this phone and go back to sample prices?")) return;
-    localStorage.removeItem(MKEY); location.reload();
-  });
-  if (mkt && Date.now() - (mkt.tried || 0) > 3e5) { // every 5 minutes at most, and only when the app is opened
-    mkt.tried = Date.now();
-    try { localStorage.setItem(MKEY, JSON.stringify(mkt)); } catch (e) {}
-    mktPull(mkt).catch(function () {}); // quiet: Save and update on the Markets page shows the reason
-  }
 
   // Phones keep an old copy of this page for a while. Ask the server which version is newest and move to it.
   $("ver").textContent = $("verFoot").textContent = "Version " + VERSION;
