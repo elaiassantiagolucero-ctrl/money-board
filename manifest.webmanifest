@@ -1,6 +1,6 @@
 {
-  "name": "Money board",
-  "short_name": "Money",
+  "name": "Wallet",
+  "short_name": "Wallet",
   "start_url": ".",
   "display": "standalone",
   "background_color": "#000000",
