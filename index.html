@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-512.png">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Money">
+<title>Money board</title>
+<meta name="claude:search" content="A personal money board for a phone screen. It shows a balance, progress toward a monthly savings goal, heads-up nudges, a spending map with one square per category, spending against budget, and a markets section with a heat map and a watchlist. Dark look with large rounded numbers. All figures are sample numbers. Also called a budget tracker or spending dashboard.">
+<style>
+/* Layout idea: one phone-width column read top to bottom like a road sign stack: big condensed numbers, quiet panels, color only where it carries data. Dark by choice, single theme. */
+:root {
+  color-scheme: dark;
+  --bg: #0f1216;
+  --panel: #171b21;
+  --line: #262c35;
+  --text: #eef1f4;
+  --text-2: #9aa3ad;
+  --blue: #338ced;
+  --good: #0aac23;
+  --warn: #fbb315;
+  --bad: #eb6263;
+  --display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+  --body: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--text); font: 400 16px/1.5 var(--body); }
+main { max-width: 460px; margin: 0 auto; padding: 20px 16px 40px; display: flex; flex-direction: column; gap: 14px; }
+h1, h2, p { margin: 0; }
+h2 { font: 600 13px/1.2 var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--text-2); }
+.num { font-family: var(--display); font-variant-numeric: tabular-nums; }
+.top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.top h1 { font: 600 20px/1 var(--display); letter-spacing: .04em; text-transform: uppercase; }
+.chip { font-size: 12px; font-weight: 500; color: var(--warn); border: 1px solid var(--warn); border-radius: 999px; padding: 3px 10px; white-space: nowrap; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.balance .num { font-size: 64px; font-weight: 600; line-height: 1; }
+.sub { color: var(--text-2); font-size: 14px; }
+.goalrow { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.goalrow .num { font-size: 30px; font-weight: 600; line-height: 1; }
+.track { position: relative; height: 12px; background: var(--line); border-radius: 6px; }
+.fill { position: absolute; inset: 0 auto 0 0; background: var(--blue); border-radius: 6px; }
+.pace { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--text); }
+.nudges { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.nudges li { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; line-height: 1.35; padding: 10px 12px; border-radius: 10px; background: var(--bg); border-left: 3px solid var(--line); }
+.nudges .tag { font: 600 12px/1.6 var(--body); letter-spacing: .06em; text-transform: uppercase; flex: none; width: 62px; }
+.n-warn { border-left-color: var(--warn) !important; } .n-warn .tag { color: var(--warn); }
+.n-bad { border-left-color: var(--bad) !important; } .n-bad .tag { color: var(--bad); }
+.n-good { border-left-color: var(--good) !important; } .n-good .tag { color: var(--good); }
+.map { position: relative; width: 100%; aspect-ratio: 4 / 3; }
+.tile { position: absolute; border: 0; border-radius: 6px; color: #fff; font: 500 13px/1.2 var(--body); text-align: left; padding: 8px; overflow: hidden; cursor: pointer; }
+.tile b { display: block; font: 600 20px/1.1 var(--display); font-variant-numeric: tabular-nums; }
+.tile.small b { font-size: 14px; } .tile.small { font-size: 11px; padding: 4px; letter-spacing: -.01em; }
+.tile:focus-visible, .tile.on { outline: 2px solid var(--text); outline-offset: -2px; }
+.detail { font-size: 14px; color: var(--text-2); min-height: 21px; }
+.rows { display: flex; flex-direction: column; gap: 12px; }
+.row { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; font-size: 15px; }
+.row .amt { font-variant-numeric: tabular-nums; color: var(--text-2); }
+.row .amt strong { color: var(--text); font-weight: 500; }
+.row .track { grid-column: 1 / -1; height: 6px; }
+.row .over { color: var(--warn); font-weight: 500; }
+.heat { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; }
+.heat div { border-radius: 6px; padding: 10px 8px; color: #fff; font-size: 13px; font-weight: 500; }
+.heat b { display: block; font: 600 20px/1.1 var(--display); font-variant-numeric: tabular-nums; }
+.watch { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
+.watch td { padding: 9px 0; border-top: 1px solid var(--line); }
+.watch td + td { text-align: right; }
+.up { color: var(--good); } .down { color: var(--bad); }
+.foot { color: var(--text-2); font-size: 13px; text-align: center; }
+/* Polish: depth on panels, a larger balance, and a thin accent rule under the title. */
+.panel { box-shadow: inset 0 1px 0 rgba(255,255,255,.05), 0 12px 28px -18px rgba(0,0,0,.9); border-radius: 18px; padding: 18px; }
+.balance { background: linear-gradient(160deg, #1c222b 0%, var(--panel) 60%); }
+.balance .num { font-size: 76px; letter-spacing: -.01em; }
+.top { padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.top h1 { letter-spacing: .14em; font-size: 18px; }
+.tile, .heat div { box-shadow: inset 0 1px 0 rgba(255,255,255,.12); }
+.nudges li { border-radius: 0 10px 10px 0; }
+/* Hero depth: glow at the back, the balance in the middle, a skyline of this month's spending in front, and a reflection below the waterline. */
+.hero { position: relative; padding: 14px 2px 4px; display: flex; flex-direction: column; gap: 8px; }
+.hero > * { position: relative; }
+.glow { position: absolute; inset: -30px -16px 35%; background: radial-gradient(60% 60% at 45% 60%, rgba(51,140,237,.30), transparent 70%); pointer-events: none; }
+.big { display: block; font-size: clamp(84px, 27vw, 124px); font-weight: 600; line-height: .9; letter-spacing: -.01em; will-change: transform; }
+.skyline { --d: clamp(84px, 27vw, 124px); z-index: 2; display: flex; align-items: flex-end; gap: 3px; height: calc(var(--d) * .56); margin-top: calc(var(--d) * -.36); border-bottom: 1px solid #44505f; }
+.skyline i { flex: 1; background: linear-gradient(#202836, var(--bg)); border-top: 1px solid #4a586c; border-radius: 3px 3px 0 0; }
+.mirror { position: relative; height: 58px; overflow: hidden; transform: scaleY(-1); opacity: .35; filter: blur(2px); -webkit-mask-image: linear-gradient(to top, #000, transparent 75%); mask-image: linear-gradient(to top, #000, transparent 75%); }
+.mirror span { position: absolute; left: 0; bottom: 0; }
+/* Motion: scroll drives it. Sections settle and fill in as they enter view; hero layers drift at different speeds. */
+.motion #balance { animation: emerge 1s cubic-bezier(.32,.72,0,1) both; }
+.motion .skyline i { animation: grow .8s cubic-bezier(.32,.72,0,1) both; animation-delay: calc(var(--i, 0) * 50ms); transform-origin: bottom; }
+.motion .panel { transition: transform .7s cubic-bezier(.32,.72,0,1), opacity .7s ease-out; }
+.motion .panel:not(.in) { transform: translateY(28px) scale(.96); opacity: .45; }
+.motion .fill { transition: width .9s cubic-bezier(.32,.72,0,1) .25s; }
+.motion .panel:not(.in) .fill { width: 0 !important; }
+.motion .tile, .motion .heat div, .motion .nudges li { transition: transform .5s cubic-bezier(.32,.72,0,1), opacity .5s ease-out; transition-delay: calc(150ms + var(--i, 0) * 60ms); }
+.motion .panel:not(.in) .tile, .motion .panel:not(.in) .heat div { transform: scale(.88); opacity: .2; }
+.motion .panel:not(.in) .nudges li { transform: translateX(-14px); opacity: .2; }
+.motion .tile:active { transform: scale(.96); transition-delay: 0s; }
+@keyframes emerge { from { opacity: 0; transform: translateY(46px); } }
+@keyframes grow { from { transform: scaleY(0); } }
+/* Apple look: system fonts with rounded numerals, true black with flat grouped cards, system colours, a large title under a glass bar, capsule shapes. Overrides the rules above. */
+:root {
+  --bg: #000; --panel: #1c1c1e; --inset: #2c2c2e; --line: #38383a; --text: #fff; --text-2: #98989f;
+  --blue: #0a84ff; --good: #30d158; --warn: #ff9f0a; --bad: #ff453a;
+  --body: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif;
+  --display: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, sans-serif;
+  --d: clamp(60px, 20vw, 92px); /* shortcut: sized for balances up to six digits, shrink it if yours is larger */
+}
+body { font-size: 17px; line-height: 1.4; -webkit-font-smoothing: antialiased; }
+main { gap: 16px; padding-top: 0; }
+.top { position: sticky; top: 0; z-index: 5; margin: 0 -16px; padding: 14px 16px 10px; border-bottom: 0; background: rgba(0,0,0,.6); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); }
+.top h1 { font: 700 34px/1.1 var(--body); letter-spacing: -.02em; text-transform: none; }
+.chip { border: 0; background: rgba(255,159,10,.18); padding: 5px 12px; font-size: 13px; font-weight: 600; }
+h2 { font: 600 20px/1.2 var(--body); letter-spacing: -.01em; text-transform: none; color: var(--text); }
+.hero h2 { font-size: 15px; font-weight: 400; letter-spacing: 0; color: var(--text-2); }
+.sub, .detail { font-size: 15px; }
+.panel { border: 0; box-shadow: none; border-radius: 22px; padding: 18px; gap: 14px; }
+.num, .tile b, .heat b { font-family: var(--display); font-weight: 700; letter-spacing: -.02em; }
+.big { font-size: var(--d); line-height: 1; }
+.skyline { --d: inherit; border-bottom-color: var(--line); gap: 4px; }
+.skyline i { background: linear-gradient(#2c2c2e, #000); border-top: 0; border-radius: 6px 6px 0 0; }
+.glow { background: radial-gradient(60% 60% at 45% 60%, rgba(10,132,255,.28), transparent 70%); }
+.track { height: 8px; border-radius: 999px; background: var(--inset); }
+.fill { border-radius: 999px; }
+.pace { border-radius: 2px; }
+.nudges li { border-left: 0; border-radius: 14px; background: var(--inset); padding: 12px 14px; }
+.nudges .tag { font-size: 12px; letter-spacing: .02em; width: 64px; }
+.tile { border-radius: 12px; padding: 10px; box-shadow: none; }
+.tile.small { padding: 5px; border-radius: 8px; }
+.tile b { font-size: 19px; } .tile.small b { font-size: 13px; }
+.heat { gap: 6px; }
+.heat div { border-radius: 14px; padding: 12px 10px; box-shadow: none; }
+.heat b { font-size: 19px; }
+.watch { font-size: 17px; }
+.watch td { padding: 12px 0; }
+/* Installed app: keep clear of the notch and the home bar. */
+.top { padding-top: calc(14px + env(safe-area-inset-top)); }
+main { padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <h1>Money board</h1>
+    <span class="chip">Sample numbers</span>
+  </div>
+
+  <section class="hero" aria-label="Balance">
+    <div class="glow" id="glow"></div>
+    <h2>Balance</h2>
+    <div class="stage">
+      <div class="num big" id="balance"></div>
+      <div class="skyline" id="skyline" aria-hidden="true"></div>
+      <div class="mirror" aria-hidden="true"><span class="num big" id="mirror"></span></div>
+    </div>
+    <p class="sub" id="month"></p>
+  </section>
+
+  <section class="panel" aria-label="Savings goal">
+    <h2>Saved this month</h2>
+    <div class="goalrow">
+      <span class="num" id="saved"></span>
+      <span class="sub" id="goalText"></span>
+    </div>
+    <div class="track" role="img" id="goalBar"><div class="fill" id="goalFill"></div><div class="pace" id="goalPace"></div></div>
+    <p class="sub" id="paceText"></p>
+  </section>
+
+  <section class="panel" aria-label="Heads-up">
+    <h2>Heads-up</h2>
+    <ul class="nudges" id="nudges"></ul>
+  </section>
+
+  <section class="panel" aria-label="Spending map">
+    <h2>Where it went</h2>
+    <div class="map" id="map"></div>
+    <p class="detail" id="detail">Tap a square for details. Bigger and brighter means more spent.</p>
+  </section>
+
+  <section class="panel" aria-label="Spending against budget">
+    <h2>Against budget</h2>
+    <div class="rows" id="rows"></div>
+  </section>
+
+  <section class="panel" aria-label="Markets">
+    <h2>Markets</h2>
+    <div class="heat" id="heat"></div>
+    <table class="watch" id="watch" aria-label="Watchlist"></table>
+    <p class="sub">Made-up tickers and prices. Your own watchlist and real prices come later. This page only shows prices; it doesn't buy or sell.</p>
+  </section>
+
+  <p class="foot" id="diag"></p>
+  <p class="foot">Version 7, app. Every figure here is a sample until your bank file is connected.</p>
+</main>
+
+<script>
+// Sample data: replaced by real transactions once the bank file is connected.
+var BALANCE = 2480, GOAL = 1000;
+var CATS = [
+  { name: "Rent", spent: 900, budget: 900 },
+  { name: "Saving", spent: 640, budget: GOAL },
+  { name: "Food", spent: 438, budget: 400 },
+  { name: "Car", spent: 310, budget: 350 },
+  { name: "Fun", spent: 150, budget: 200 },
+  { name: "Computer", spent: 120, budget: 150 },
+  { name: "Other", spent: 95, budget: 150 },
+  { name: "Phone", spent: 80, budget: 80 }
+];
+var STOCKS = [
+  { t: "AAA", price: 182.4, chg: 1.2 }, { t: "BBB", price: 64.1, chg: -0.8 },
+  { t: "CCC", price: 410.75, chg: 2.4 }, { t: "DDD", price: 27.3, chg: -1.5 },
+  { t: "EEE", price: 95.6, chg: 0.3 }, { t: "FFF", price: 12.85, chg: 0 }
+];
+
+function money(n) { return "$" + Math.round(n).toLocaleString("en-US"); }
+function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function $(id) { return document.getElementById(id); }
+
+// Pure: where savings should be by this day to hit the goal by month end.
+function paceFor(goal, day, daysInMonth) { return goal * day / daysInMonth; }
+
+// Pure: the heads-up list. Savings first, then each category over its budget, biggest overrun first.
+function nudgesFor(cats, goal, pace) {
+  var out = [], saved = cats.filter(function (c) { return c.name === "Saving"; })[0].spent;
+  if (saved >= goal) out.push({ kind: "good", tag: "Done", text: "You hit your " + money(goal) + " savings goal this month." });
+  else if (saved >= pace) out.push({ kind: "good", tag: "On pace", text: "Savings are " + money(saved - pace) + " ahead of where they need to be today." });
+  else out.push({ kind: "bad", tag: "Behind", text: "Savings are " + money(pace - saved) + " behind pace. " + money(goal - saved) + " to go this month." });
+  cats.filter(function (c) { return c.name !== "Saving" && c.spent > c.budget; })
+    .sort(function (a, b) { return (b.spent - b.budget) - (a.spent - a.budget); })
+    .forEach(function (c) { out.push({ kind: "warn", tag: "Over", text: c.name + " is " + money(c.spent - c.budget) + " over its " + money(c.budget) + " budget." }); });
+  return out;
+}
+
+// Pure: split a rectangle into one box per item, area proportional to value (binary split, long side first).
+function treemap(items, x, y, w, h) {
+  if (items.length === 1) return [{ item: items[0], x: x, y: y, w: w, h: h }];
+  var total = items.reduce(function (s, i) { return s + i.spent; }, 0), acc = 0, k = 0;
+  while (k < items.length - 1 && acc + items[k].spent <= total / 2) acc += items[k++].spent;
+  if (k === 0) { acc = items[0].spent; k = 1; }
+  var f = acc / total, a = items.slice(0, k), b = items.slice(k);
+  return w >= h
+    ? treemap(a, x, y, w * f, h).concat(treemap(b, x + w * f, y, w * (1 - f), h))
+    : treemap(a, x, y, w, h * f).concat(treemap(b, x, y + h * f, w, h * (1 - f)));
+}
+
+// Self-checks for the logic above; a failure shows in the console and on the page.
+(function () {
+  var ok = Math.abs(paceFor(1000, 15, 30) - 500) < 1e-9
+    && nudgesFor([{ name: "Saving", spent: 100, budget: 1000 }, { name: "Food", spent: 50, budget: 40 }], 1000, 500)
+         .map(function (n) { return n.kind; }).join() === "bad,warn"
+    && Math.abs(treemap(CATS, 0, 0, 100, 75).reduce(function (s, r) { return s + r.w * r.h; }, 0) - 7500) < 1e-6;
+  if (!ok) { console.error("Money board self-check failed"); document.querySelector(".chip").textContent = "Check failed"; }
+})();
+
+var now = new Date(), day = now.getDate(), dim = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+var saved = CATS[1].spent, pace = paceFor(GOAL, day, dim);
+
+$("balance").textContent = money(BALANCE);
+$("month").textContent = now.toLocaleDateString("en-US", { month: "long" }) + ", day " + day + " of " + dim;
+$("saved").textContent = money(saved);
+$("goalText").textContent = "of " + money(GOAL) + " goal";
+$("goalFill").style.width = Math.min(100, saved / GOAL * 100) + "%";
+$("goalPace").style.left = Math.min(100, pace / GOAL * 100) + "%";
+$("goalBar").setAttribute("aria-label", money(saved) + " saved of " + money(GOAL) + ". Pace for today is " + money(pace) + ".");
+$("paceText").textContent = "The white line is where you need to be today: " + money(pace) + ".";
+
+nudgesFor(CATS, GOAL, pace).forEach(function (n) {
+  var li = el("li", "n-" + n.kind);
+  li.append(el("span", "tag", n.tag), el("span", null, n.text));
+  $("nudges").append(li);
+});
+
+// Spending map: one blue ramp, darker to brighter with the amount (sequential, single hue).
+var RAMP = ["#0e3d7e", "#0f4a96", "#1757ac", "#1b64be", "#2370cd"];
+var sorted = CATS.slice().sort(function (a, b) { return b.spent - a.spent; });
+var max = sorted[0].spent, totalSpent = sorted.reduce(function (s, c) { return s + c.spent; }, 0);
+treemap(sorted, 0, 0, 100, 100).forEach(function (r) {
+  var c = r.item, b = el("button", "tile" + (r.w < 24 || r.h < 22 ? " small" : ""));
+  b.type = "button";
+  b.style.cssText = "left:calc(" + r.x + "% + 1px);top:calc(" + r.y + "% + 1px);width:calc(" + r.w + "% - 2px);height:calc(" + r.h + "% - 2px);background:" +
+    RAMP[Math.min(RAMP.length - 1, Math.floor(c.spent / max * RAMP.length))];
+  b.append(document.createTextNode(c.name), el("b", null, money(c.spent)));
+  b.addEventListener("click", function () {
+    document.querySelectorAll(".tile.on").forEach(function (t) { t.classList.remove("on"); });
+    b.classList.add("on");
+    $("detail").textContent = c.name + ": " + money(c.spent) + ", " + Math.round(c.spent / totalSpent * 100) + "% of this month's money. Budget " + money(c.budget) + ".";
+  });
+  $("map").append(b);
+});
+
+CATS.forEach(function (c) {
+  var row = el("div", "row"), amt = el("span", "amt"), over = c.name !== "Saving" && c.spent > c.budget;
+  amt.append(el("strong", null, money(c.spent)), document.createTextNode(" / " + money(c.budget)));
+  if (over) amt.append(el("span", "over", "  ▲ over"));
+  var track = el("div", "track"), fill = el("div", "fill");
+  fill.style.width = Math.min(100, c.spent / c.budget * 100) + "%";
+  if (over) fill.style.background = "var(--warn)";
+  track.append(fill);
+  row.append(el("span", null, c.name), amt, track);
+  $("rows").append(row);
+});
+
+// Heat map: green arm and red arm around a neutral gray; the sign and arrow repeat the meaning in text.
+function heatColor(chg) {
+  if (chg === 0) return "#383838";
+  var strong = Math.abs(chg) >= 1.5, mid = Math.abs(chg) >= 0.6;
+  return chg > 0 ? (strong ? "#0a8a1f" : mid ? "#1f6b2c" : "#2f4a33") : (strong ? "#b93334" : mid ? "#7d3434" : "#4d3636");
+}
+function chgText(chg) { return (chg > 0 ? "▲ +" : chg < 0 ? "▼ " : "") + chg.toFixed(1) + "%"; }
+STOCKS.forEach(function (s) {
+  var d = el("div", null, s.t);
+  d.style.background = heatColor(s.chg);
+  d.append(el("b", null, chgText(s.chg)));
+  $("heat").append(d);
+  var tr = el("tr");
+  tr.append(el("td", null, s.t), el("td", null, "$" + s.price.toFixed(2)), el("td", s.chg > 0 ? "up" : s.chg < 0 ? "down" : null, chgText(s.chg)));
+  $("watch").append(tr);
+});
+</script>
+<script>
+// Hero layers: the skyline is this month's spending per category; the mirror repeats the balance.
+(function () {
+  var top = Math.max.apply(null, CATS.map(function (c) { return c.spent; }));
+  [3, 0, 5, 2, 7, 1, 6, 4].map(function (k) { return CATS[k]; }).forEach(function (c, i) {
+    var bar = document.createElement("i");
+    bar.style.height = Math.max(34, c.spent / top * 100) + "%";
+    bar.style.setProperty("--i", i);
+    $("skyline").append(bar);
+  });
+  $("mirror").textContent = money(BALANCE);
+  document.querySelectorAll(".tile, .heat div, .nudges li").forEach(function (t, i) { t.style.setProperty("--i", i % 8); });
+})();
+
+// Motion. Skipped when the viewer asks for reduced motion; then every section is simply in place.
+(function () {
+  var panels = document.querySelectorAll(".panel");
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) return;
+  document.documentElement.classList.add("motion");
+
+  function count(nodes, to) {
+    var t0 = performance.now(), done = function () { nodes.forEach(function (n) { n.textContent = money(to); }); };
+    setTimeout(done, 1400); // lands on the true figure even if frames are paused
+    (function step(t) {
+      var p = Math.min(1, (t - t0) / 1000);
+      if (p < 1) { nodes.forEach(function (n) { n.textContent = money(to * (1 - Math.pow(1 - p, 3))); }); requestAnimationFrame(step); } else done();
+    })(t0);
+  }
+  count([$("balance"), $("mirror")], BALANCE);
+
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      if (!e.isIntersecting) return;
+      e.target.classList.add("in");
+      if (e.target.contains($("saved"))) count([$("saved")], saved);
+      io.unobserve(e.target);
+    });
+  }, { threshold: 0.2 });
+  panels.forEach(function (p) { io.observe(p); });
+  setTimeout(function () { if (!document.querySelector(".panel.in")) panels.forEach(function (p) { p.classList.add("in"); }); }, 2500); // observer never fired: show everything
+
+  var queued = false;
+  addEventListener("scroll", function () {
+    if (queued) return; queued = true;
+    requestAnimationFrame(function () {
+      var y = Math.min(window.scrollY, 420);
+      $("balance").style.transform = "translateY(" + (y * 0.2).toFixed(1) + "px)";
+      $("skyline").style.transform = "translateY(" + (y * -0.06).toFixed(1) + "px)";
+      $("glow").style.transform = "translateY(" + (y * 0.35).toFixed(1) + "px)";
+      queued = false;
+    });
+  }, { passive: true });
+})();
+</script>
+<script>
+// Temporary: one line that says how this device shows the page, to chase a phone-only difference.
+setTimeout(function () {
+  $("diag").textContent = "Check " + innerWidth + " by " + innerHeight + ", page " + document.documentElement.scrollHeight
+    + ", motion " + (document.documentElement.classList.contains("motion") ? "on" : "off")
+    + ", shown " + document.querySelectorAll(".panel.in").length + " of " + document.querySelectorAll(".panel").length;
+}, 1500);
+</script>
+</body>
+</html>
