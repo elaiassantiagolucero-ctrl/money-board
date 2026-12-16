@@ -287,6 +287,10 @@ body::after { content: ""; position: fixed; z-index: -1; width: 70vmax; height: 
 .stats .goalrow { padding: 10px 0; border-top: 1px solid var(--line); align-items: center; }
 .stats b { font: 700 20px var(--display); font-variant-numeric: tabular-nums; }
 .tx li.note { display: block; color: var(--text-2); }
+/* Subscriptions page: a quiet full-width button under each row. */
+.tx .hide { grid-column: 2 / -1; margin-top: 6px; min-height: 40px; border: 0; border-radius: 12px; background: var(--panel); color: var(--text-2); font: 600 14px var(--body); cursor: pointer; }
+.tx .hide:focus-visible { outline: 2px solid var(--blue); }
+.tabbar button { min-width: 0; }
 /* Bank spending list: each payee with a category picker in the app's own look. */
 .tx select { grid-column: 2 / -1; margin-top: 6px; min-height: 40px; padding: 0 12px; border: 0; border-radius: 12px; background: var(--panel); color: var(--text); font: 600 15px var(--body); }
 .tx select:focus-visible { outline: 2px solid var(--blue); }
@@ -429,6 +433,21 @@ a.addrow { display: flex; align-items: center; justify-content: center; text-dec
     <ul class="tx" id="actAll"></ul>
   </section>
 
+  <section class="panel" data-in="subs" aria-label="Subscriptions">
+    <div class="cardhead"><h2>Subscriptions</h2><span class="chip bankchip">Sample</span></div>
+    <div class="goalrow"><span class="num" id="subTotal"></span><span class="sub" id="subYear"></span></div>
+    <p class="sub">Charges that repeat, found in your transactions. Biggest first. Wallet can only show them; to cancel one, use that company's app or website.</p>
+    <ul class="tx" id="subList"></ul>
+    <button type="button" class="addrow" id="subUnhide" hidden></button>
+  </section>
+
+  <section class="panel" data-in="bills" aria-label="Bills coming up">
+    <div class="cardhead"><h2>Coming up</h2><span class="chip bankchip">Sample</span></div>
+    <div class="goalrow"><span class="num" id="billTotal"></span><span class="sub">expected in the next 30 days</span></div>
+    <p class="sub">When each repeating charge should hit next. The dates are guesses from your past payments, so one can be a day or two off. Wallet does not send alerts; this list is here when you open it.</p>
+    <ul class="tx" id="billList"></ul>
+  </section>
+
   <section class="panel" data-in="markets" aria-label="Investments">
     <div class="cardhead"><h2>Investments</h2><span class="chip" id="invChip">Sample</span></div>
     <div class="goalrow"><span class="num" id="invTotal"></span><span class="sub" id="invSub">put in over 6 months</span></div>
@@ -450,6 +469,8 @@ a.addrow { display: flex; align-items: center; justify-content: center; text-dec
   <button type="button" data-tab="home"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>Home</button>
   <button type="button" data-tab="spending"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>Spending</button>
   <button type="button" data-tab="activity"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>Activity</button>
+  <button type="button" data-tab="subs"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/></svg>Subs</button>
+  <button type="button" data-tab="bills"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>Bills</button>
   <button type="button" data-tab="markets"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>Markets</button>
 </nav>
 
@@ -863,6 +884,63 @@ function drawActivity(from) {
 });
 drawActivity(m0);
 
+// Subscriptions and Bills pages: charges that repeat, found in the transactions.
+var KNOWN = /\b(netflix|spotify|hulu|disney|youtube|prime|apple com bill|icloud|hbo|max com|paramount|peacock|audible|xbox|playstation|nintendo|planet fitness|gym|openai|chatgpt|anthropic|claude|adobe|microsoft|google one|google storage|patreon|siriusxm|crunchyroll|duolingo|simplefin)\b/;
+// Pure: the repeating charges in txs ([{ t, amt, name }]), biggest monthly cost first. A payee repeats when two payments of about the same amount
+// sit a week, two weeks or a month apart; a well-known subscription name counts with one payment (sure: false).
+function recurring(txs) {
+  var by = {}, out = [];
+  txs.forEach(function (t) { if (!(t.amt < 0)) return; var k = payeeKey(t.name); if (GUESS[0][1].test(k)) return; (by[k] || (by[k] = [])).push(t); });
+  Object.keys(by).forEach(function (k) {
+    var a = by[k].slice().sort(function (x, y) { return y.t - x.t; }), last = a[0], every = 0, i, gap;
+    for (i = 1; i < a.length && !every; i++) {
+      gap = (last.t - a[i].t) / 864e5;
+      if (Math.abs(a[i].amt - last.amt) <= Math.max(1, Math.abs(last.amt) * 0.05)) every = gap >= 26 && gap <= 35 ? 30 : gap >= 13 && gap <= 15 ? 14 : gap >= 6 && gap <= 8 ? 7 : 0;
+    }
+    if (!every && !KNOWN.test(k)) return;
+    var d = new Date(last.t), step = every || 30;
+    out.push({ key: k, name: last.name, amt: -last.amt, every: step, sure: !!every, last: last.t, monthly: -last.amt * 30 / step,
+      next: step === 30 ? new Date(d.getFullYear(), d.getMonth() + 1, d.getDate()).getTime() : last.t + step * 864e5 });
+  });
+  return out.sort(function (a, b) { return b.monthly - a.monthly; });
+}
+(function () {
+  var D = 864e5, r = recurring([{ t: 40 * D, amt: -15.99, name: "Netflix 1" }, { t: 10 * D, amt: -15.99, name: "NETFLIX 22" }, { t: 39 * D, amt: -9, name: "Corner Shop" }, { t: 36 * D, amt: -42, name: "Corner Shop" },
+    { t: 30 * D, amt: -5, name: "Coffee Hut" }, { t: 37 * D, amt: -5, name: "Coffee Hut" }, { t: 20 * D, amt: -11, name: "Spotify" }, { t: 5 * D, amt: -300, name: "Transfer to Savings" }, { t: 35 * D, amt: -300, name: "Transfer to Savings" }]);
+  if (r.map(function (x) { return x.key + ":" + x.every + ":" + x.sure; }).join() !== "coffee hut:7:true,netflix:30:true,spotify:30:false") console.error("Wallet self-check failed: subscriptions");
+})();
+var SUBHIDE = []; try { SUBHIDE = JSON.parse(localStorage.getItem("wallet-subs-v1")) || []; } catch (e) {}
+var RECTX = LINKED ? BTX : [5, 35].map(function (g) { return { ago: g, amt: -15.99, name: "Streaming" }; }).concat([4, 34].map(function (g) { return { ago: g, amt: -80, name: "Phone bill" }; }), [12, 42].map(function (g) { return { ago: g, amt: -25, name: "Gym" }; }))
+  .map(function (t) { return { t: new Date(now.getFullYear(), now.getMonth(), now.getDate() - t.ago).getTime(), amt: t.amt, name: t.name }; });
+var REC_ALL = recurring(RECTX), REC = REC_ALL.filter(function (r) { return SUBHIDE.indexOf(r.key) < 0; }); // hiding one from Subscriptions keeps it on Bills
+var shortDate = function (t) { return new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric" }); };
+(function () {
+  var perMonth = REC.reduce(function (s, r) { return s + r.monthly; }, 0), day0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  $("subTotal").textContent = cents(perMonth); $("subYear").textContent = "a month, about " + money(perMonth * 12) + " a year";
+  if (!REC.length) $("subList").append(el("li", "note", LINKED ? "No repeating charges found yet. Wallet needs to see a charge twice, so this fills in over the next few weeks." : "No repeating charges."));
+  REC.forEach(function (r, i) {
+    var li = el("li"), ic = el("i", null, r.name.charAt(0).toUpperCase()), hide = el("button", "hide", "Not a subscription");
+    li.style.setProperty("--i", i % 8); ic.setAttribute("aria-hidden", "true"); hide.type = "button";
+    hide.addEventListener("click", function () { SUBHIDE.push(r.key); try { localStorage.setItem("wallet-subs-v1", JSON.stringify(SUBHIDE)); } catch (e) {} location.reload(); });
+    li.append(ic, el("b", null, r.name), el("span", "amt", cents(r.amt)), el("span", "sub", (r.every === 30 ? "Every month" : r.every === 14 ? "Every 2 weeks" : "Every week") + ", last paid " + shortDate(r.last) + (r.sure ? "" : ". Guessed from the name")), hide);
+    $("subList").append(li);
+  });
+  if (SUBHIDE.length) {
+    $("subUnhide").hidden = false; $("subUnhide").textContent = "Bring back " + SUBHIDE.length + " hidden";
+    $("subUnhide").addEventListener("click", function () { try { localStorage.removeItem("wallet-subs-v1"); } catch (e) {} location.reload(); });
+  }
+  // Bills: the next expected date of each repeating charge, soonest first. Up to 10 days late still shows, in case it has not posted yet.
+  var due = REC_ALL.filter(function (r) { return r.next >= day0 - 10 * 864e5 && r.next <= day0 + 30 * 864e5; }).sort(function (a, b) { return a.next - b.next; });
+  $("billTotal").textContent = cents(due.reduce(function (s, r) { return s + r.amt; }, 0));
+  if (!due.length) $("billList").append(el("li", "note", "Nothing expected in the next 30 days."));
+  due.forEach(function (r, i) {
+    var li = el("li"), ic = el("i", null, r.name.charAt(0).toUpperCase()), days = Math.round((r.next - day0) / 864e5);
+    li.style.setProperty("--i", i % 8); ic.setAttribute("aria-hidden", "true");
+    li.append(ic, el("b", null, r.name), el("span", "amt", cents(r.amt)), el("span", "sub " + (days < 0 ? "down" : ""), days < 0 ? "Was expected " + shortDate(r.next) + ", not seen yet" : shortDate(r.next) + (days === 0 ? ", today" : days === 1 ? ", tomorrow" : ", in " + days + " days")));
+    $("billList").append(li);
+  });
+})();
+
 // Investments: money put in per month, newest on the right. Tap a bar to pick that month.
 var INV = [200, 300, 400, 400, 500, 400], invMax = Math.max.apply(null, INV);
 $("invTotal").textContent = money(INV.reduce(function (s, v) { return s + v; }, 0));
@@ -931,7 +1009,7 @@ document.querySelectorAll(".tile, .heat div, .nudges li").forEach(function (t, i
 </script>
 <script>
 // Settings sheet: pages that push in, like the iPhone Settings app. Every edit is saved to this browser's storage at once; Done redraws the board.
-var VERSION = 29;
+var VERSION = 30;
 addEventListener("keydown", function (e) { if (e.key === "Tab") document.documentElement.classList.add("keys"); });
 addEventListener("pointerdown", function () { document.documentElement.classList.remove("keys"); });
 (function () {
