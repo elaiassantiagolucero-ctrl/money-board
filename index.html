@@ -311,6 +311,11 @@ body::after { content: ""; position: fixed; z-index: -1; width: 70vmax; height: 
 }
 /* Focus rings are for keyboard use. They show after Tab is pressed and go away on a tap or click, so opening Settings no longer draws a box around Done. */
 html:not(.keys) :focus-visible { outline: none !important; }
+/* Bank link: chips that say the numbers are real, long bank names cut with dots, and the Bank page's buttons. */
+.cardhead .chip.real { color: var(--good); background: rgba(95,227,161,.14); }
+.tx b, .card .line span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bankbtn { justify-content: center; color: var(--blue); font-weight: 600; }
+#bankToken { text-align: left; }
 </style>
 </head>
 <body>
@@ -329,12 +334,12 @@ html:not(.keys) :focus-visible { outline: none !important; }
   </section>
 
   <section class="panel" data-in="home" aria-label="My cards">
-    <div class="cardhead"><h2>My cards</h2><span class="chip">Sample</span></div>
+    <div class="cardhead"><h2>My cards</h2><span class="chip bankchip">Sample</span></div>
     <div class="stack" id="stack"></div>
   </section>
 
   <section class="panel" data-in="home" aria-label="Balance over time">
-    <div class="cardhead"><h2>Balance over time</h2><span class="chip">Sample</span></div>
+    <div class="cardhead"><h2>Balance over time</h2><span class="chip bankchip">Sample</span></div>
     <div class="seg" id="range" role="group" aria-label="Time range"></div>
     <div class="chart" id="chart" role="img"></div>
     <div class="goalrow"><span class="sub" id="chartNote"></span><span class="sub" id="chartChg"></span></div>
@@ -356,7 +361,7 @@ html:not(.keys) :focus-visible { outline: none !important; }
   </section>
 
   <section class="panel" data-in="home" aria-label="Recent transactions">
-    <div class="cardhead"><h2>Recent transactions</h2><span class="chip">Sample</span></div>
+    <div class="cardhead"><h2>Recent transactions</h2><span class="chip bankchip">Sample</span></div>
     <ul class="tx" id="tx"></ul>
   </section>
 
@@ -411,7 +416,7 @@ html:not(.keys) :focus-visible { outline: none !important; }
         <button type="button" class="field nav" data-go="budget"><i class="ic" style="background:#0a84ff" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="9" r="6.5"/><circle cx="9" cy="9" r="2.5"/></svg></i><span>Budgets</span></button>
       </div>
       <div class="group">
-        <button type="button" class="field nav" data-go="bank"><i class="ic" style="background:#8e8e93" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor"><path d="M9 1.5 1.5 6v1.5h15V6zM3 9h2.2v5H3zm4.9 0h2.2v5H7.9zm4.9 0H15v5h-2.2zM1.5 15h15v1.8h-15z"/></svg></i><span>Bank</span><span class="val">Not connected</span></button>
+        <button type="button" class="field nav" data-go="bank"><i class="ic" style="background:#8e8e93" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor"><path d="M9 1.5 1.5 6v1.5h15V6zM3 9h2.2v5H3zm4.9 0h2.2v5H7.9zm4.9 0H15v5h-2.2zM1.5 15h15v1.8h-15z"/></svg></i><span>Bank</span><span class="val" id="bankSum">Not connected</span></button>
       </div>
       <div class="group"><button type="button" class="field destructive" id="setReset">Reset to sample numbers</button></div>
       <p class="sub note">Your numbers are saved on this phone only and are never sent anywhere. Clearing this site's data in your browser erases them.</p>
@@ -430,8 +435,26 @@ html:not(.keys) :focus-visible { outline: none !important; }
       <p class="sub note">The most you want to spend in each category in a month.</p>
     </section>
     <section class="page" id="pg-bank" data-title="Bank" hidden>
-      <div class="group"><div class="field"><span>Status</span><span class="val">Not connected</span></div></div>
-      <p class="sub note">A link to your bank is not built yet. It needs a go-between service that your bank approves, where you sign in yourself. Until then, type your numbers in Settings.</p>
+      <div class="group">
+        <div class="field"><span>Status</span><span class="val" id="bankStatus">Not connected</span></div>
+        <div class="field" id="bankUpdatedRow" hidden><span>Last updated</span><span class="val" id="bankUpdated"></span></div>
+      </div>
+      <div id="bankOff">
+        <div class="group">
+          <label class="field"><span>Setup token</span><input id="bankToken" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste it here" style="width:58%"></label>
+          <button type="button" class="field bankbtn" id="bankConnect">Connect</button>
+        </div>
+        <p class="sub note">1. Make an account at SimpleFIN Bridge (beta-bridge.simplefin.org). It costs $1.50 a month.<br>2. There, sign in to your banks. Your bank password goes to SimpleFIN, never to this app.<br>3. There, add a new app and copy the setup token it gives you.<br>4. Paste the token above and press Connect. A token works once.</p>
+        <p class="sub note">The link is read-only: it can look at balances and transactions, never move money. The key it gives is kept on this phone only. Anyone who can unlock this phone and open Wallet can see your numbers.</p>
+      </div>
+      <div id="bankOn" hidden>
+        <div class="group">
+          <button type="button" class="field bankbtn" id="bankSync">Update now</button>
+          <button type="button" class="field destructive" id="bankDrop">Disconnect</button>
+        </div>
+        <p class="sub note">Wallet updates by itself when you open it, at most every 4 hours. Disconnect erases the key and your bank numbers from this phone. To shut the link off completely, also remove this app inside SimpleFIN Bridge.</p>
+      </div>
+      <p class="sub note" id="bankMsg" role="status"></p>
     </section>
   </form>
 </dialog>
@@ -520,6 +543,15 @@ if (REAL) {
   $("footNote").textContent = "Balance and spending are your numbers, saved on this phone only. The chart, cards, transactions and markets are still samples.";
 }
 
+// Bank link (SimpleFIN Bridge, read-only). The key and everything it fetches live in this browser's storage only; none of it is in this page's files.
+var BANK = null; try { BANK = JSON.parse(localStorage.getItem("wallet-bank-v1")); } catch (e) {}
+var LINKED = !!(BANK && BANK.accounts && BANK.accounts.length);
+if (LINKED) {
+  BALANCE = BANK.accounts.reduce(function (s, a) { return s + a.balance; }, 0);
+  document.querySelectorAll(".hero .chip, .bankchip").forEach(function (c) { c.textContent = "Your bank"; c.classList.add("real"); });
+  $("footNote").textContent = "Balance, cards and transactions come from your bank and are kept on this phone only. Spending categories are what you typed. Investments and markets are samples.";
+}
+
 var now = new Date(), day = now.getDate(), dim = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
 var saved = CATS[1].spent, pace = paceFor(GOAL, day, dim);
 
@@ -588,12 +620,24 @@ STOCKS.forEach(function (s) {
 });
 
 // Sections added after the dashboard picture. All samples: the app keeps no history, cards or transactions yet.
-var HIST = (function () { // a year of daily balances that ends on today's balance
-  var a = 7, m = [1], i;
-  for (i = 1; i < 365; i++) { a = (a * 1664525 + 1013904223) % 4294967296; m.unshift(Math.max(.55, Math.min(1.25, m[0] + (a / 4294967296 - .52) * .06))); }
-  return m.map(function (x) { return BALANCE * x; });
-})();
-if (HIST.length !== 365 || HIST[364] !== BALANCE) console.error("Wallet self-check failed: balance history");
+// Pure: the total at the end of each of the last n days, newest last, worked backwards from today's total. txs: [{ t: ms, amt }], newest first.
+function historyFrom(total, txs, n, today) {
+  var out = [], v = total, k = 0, i;
+  for (i = 0; i < n; i++) { while (k < txs.length && txs[k].t >= today - (i - 1) * 864e5) v -= txs[k++].amt; out.unshift(v); }
+  return out;
+}
+var TODAY = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+var BTX = LINKED ? [].concat.apply([], BANK.accounts.map(function (a) { return a.tx || []; }))
+  .map(function (t) { return { t: Math.min(t.t, now.getTime()), amt: t.amt, name: t.name }; }) // a date in the future counts as today
+  .sort(function (a, b) { return b.t - a.t; }) : [];
+var HIST = LINKED
+  ? historyFrom(BALANCE, BTX, Math.max(2, Math.min(365, BTX.length ? Math.ceil((TODAY - BTX[BTX.length - 1].t) / 864e5) + 2 : 2)), TODAY)
+  : (function () { // sample: a year of daily balances that ends on today's balance
+      var a = 7, m = [1], i;
+      for (i = 1; i < 365; i++) { a = (a * 1664525 + 1013904223) % 4294967296; m.unshift(Math.max(.55, Math.min(1.25, m[0] + (a / 4294967296 - .52) * .06))); }
+      return m.map(function (x) { return BALANCE * x; });
+    })();
+if (HIST[HIST.length - 1] !== BALANCE || historyFrom(100, [{ t: 5 * 864e5 + 1, amt: 30 }, { t: 4 * 864e5 + 1, amt: -5 }], 3, 5 * 864e5).join() !== "75,70,100") console.error("Wallet self-check failed: balance history");
 
 function drawChart(days) {
   var all = HIST.slice(-days), n = Math.min(all.length, 60), pts = [], i;
@@ -615,30 +659,34 @@ function drawChart(days) {
   $("chartNote").textContent = "Low " + money(lo) + " · High " + money(hi);
   box.onpointermove = box.onpointerdown = function (e) { var r = box.getBoundingClientRect(); show(Math.max(0, Math.min(n - 1, Math.round((e.clientX - r.left) / r.width * (n - 1))))); };
   $("chartChg").textContent = chgText(chg); $("chartChg").className = "sub " + (chg > 0 ? "up" : chg < 0 ? "down" : "");
-  box.setAttribute("aria-label", "Balance over the last " + days + " days: from " + money(first) + " to " + money(last) + ", low " + money(lo) + ", high " + money(hi) + ".");
+  box.setAttribute("aria-label", "Balance over the last " + all.length + " days: from " + money(first) + " to " + money(last) + ", low " + money(lo) + ", high " + money(hi) + ".");
 }
-[["1M", 30, "1 month"], ["3M", 90, "3 months"], ["6M", 182, "6 months"], ["1Y", 365, "1 year"]].forEach(function (r) {
-  var b = el("button", null, r[0]); b.type = "button"; b.setAttribute("aria-label", r[2]); b.setAttribute("aria-pressed", r[1] === 182);
+// Only the ranges there is history for; a bank link gives about 90 days.
+var RANGES = [["1M", 30, "1 month"], ["3M", 90, "3 months"], ["6M", 182, "6 months"], ["1Y", 365, "1 year"]].filter(function (r) { return r[1] === 30 || r[1] <= HIST.length; });
+var RANGE0 = RANGES[Math.min(2, RANGES.length - 1)][1];
+RANGES.forEach(function (r) {
+  var b = el("button", null, r[0]); b.type = "button"; b.setAttribute("aria-label", r[2]); b.setAttribute("aria-pressed", r[1] === RANGE0);
   b.addEventListener("click", function () { $("range").querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", x === b); }); drawChart(r[1]); });
   $("range").append(b);
 });
-drawChart(182);
+drawChart(RANGE0);
 
-// Card stack: tap a card to open it; the others fold down to a strip.
-var CARDS = [{ name: "Savings", last: "1907", amt: 3140 }, { name: "Credit card", last: "3350", amt: -412 }, { name: "Checking", last: "4821", amt: BALANCE }];
+// Card stack: tap a card to open it; the others fold down to a strip. One card per bank account when linked.
+var CARDS = LINKED ? BANK.accounts.map(function (a) { return { name: a.name, amt: a.balance }; })
+  : [{ name: "Savings", last: "1907", amt: 3140 }, { name: "Credit card", last: "3350", amt: -412 }, { name: "Checking", last: "4821", amt: BALANCE }];
 CARDS.forEach(function (c, i) {
   var b = el("button", "card"), line = el("span", "line"), more = el("span", "more"), inner = el("span");
   b.type = "button"; b.setAttribute("aria-expanded", i === CARDS.length - 1);
-  line.append(el("span", null, c.name + " ••" + c.last), el("span", null, money(c.amt)));
+  line.append(el("span", null, c.last ? c.name + " ••" + c.last : c.name), el("span", null, money(c.amt)));
   inner.append(el("span", "sim"), el("span", "sub", "Balance"), el("span", "num", money(c.amt)));
   more.append(inner); b.append(line, more);
   b.addEventListener("click", function () { $("stack").querySelectorAll(".card").forEach(function (x) { x.setAttribute("aria-expanded", x === b); }); });
   $("stack").append(b);
 });
 
-var TX = [{ name: "Paycheck", ago: 1, amt: 1240 }, { name: "Grocery store", ago: 1, amt: -64.2 }, { name: "Fuel", ago: 2, amt: -48 }, { name: "Phone bill", ago: 4, amt: -80 }, { name: "Streaming", ago: 5, amt: -15.99 }];
+var TX = LINKED ? BTX.slice(0, 8) : [{ name: "Paycheck", ago: 1, amt: 1240 }, { name: "Grocery store", ago: 1, amt: -64.2 }, { name: "Fuel", ago: 2, amt: -48 }, { name: "Phone bill", ago: 4, amt: -80 }, { name: "Streaming", ago: 5, amt: -15.99 }];
 TX.forEach(function (t, i) {
-  var li = el("li"), ic = el("i", null, t.name.charAt(0)), when = new Date(now.getFullYear(), now.getMonth(), now.getDate() - t.ago);
+  var li = el("li"), ic = el("i", null, t.name.charAt(0).toUpperCase()), when = t.t ? new Date(t.t) : new Date(now.getFullYear(), now.getMonth(), now.getDate() - t.ago);
   li.style.setProperty("--i", i); ic.setAttribute("aria-hidden", "true");
   li.append(ic, el("b", null, t.name), el("span", "amt " + (t.amt > 0 ? "up" : "down"), (t.amt > 0 ? "+$" : "-$") + Math.abs(t.amt).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })), el("span", "sub", when.toLocaleDateString("en-US", { month: "short", day: "numeric" })));
   $("tx").append(li);
@@ -702,7 +750,7 @@ document.querySelectorAll(".tile, .heat div, .nudges li").forEach(function (t, i
 </script>
 <script>
 // Settings sheet: pages that push in, like the iPhone Settings app. Every edit is saved to this browser's storage at once; Done redraws the board.
-var VERSION = 16;
+var VERSION = 17;
 addEventListener("keydown", function (e) { if (e.key === "Tab") document.documentElement.classList.add("keys"); });
 addEventListener("pointerdown", function () { document.documentElement.classList.remove("keys"); });
 (function () {
@@ -787,6 +835,73 @@ addEventListener("pointerdown", function () { document.documentElement.classList
     form.dispatchEvent(new Event("input"));
     location.reload();
   });
+
+  // Bank page. Connect swaps the one-time setup token for a read-only key, then this phone asks SimpleFIN Bridge directly for balances and transactions. Nothing passes through this page's own server.
+  var BKEY = "wallet-bank-v1", bank = BANK && BANK.access ? BANK : null, bmsg = $("bankMsg");
+  function simplefin(text) { // a SimpleFIN address, or null if it is anything else
+    try { var u = new URL(text.trim()); return u.protocol === "https:" && /(^|\.)simplefin\.org$/.test(u.hostname) ? u : null; } catch (e) { return null; }
+  }
+  function bankPull(b) {
+    var u = simplefin(b.access);
+    if (!u) return Promise.reject(new Error("The saved bank key is damaged. Disconnect and connect again."));
+    var auth = "Basic " + btoa(decodeURIComponent(u.username) + ":" + decodeURIComponent(u.password));
+    u.username = u.password = ""; // browsers refuse addresses with a password in them; it goes in the header
+    var start = Math.floor(Date.now() / 1000 - 44 * 86400), old = b.accounts || []; // SimpleFIN recommends asking for at most 45 days; older history is kept from earlier pulls
+    return fetch(u.href.replace(/\/$/, "") + "/accounts?start-date=" + start, { headers: { Authorization: auth } })
+      .then(function (r) {
+        if (!r.ok) throw new Error(r.status === 403 ? "SimpleFIN no longer accepts this link. Disconnect and connect again." : "SimpleFIN answered with error " + r.status + ". Try again later.");
+        return r.json();
+      })
+      .then(function (j) {
+        b.last = b.tried = Date.now();
+        b.errors = (j.errors || []).map(String).slice(0, 5);
+        b.accounts = (j.accounts || []).map(function (a) {
+          var org = a.org && a.org.name ? String(a.org.name) : "", name = String(a.name || "Account");
+          var id = String(a.id), was = old.filter(function (o) { return o.id === id; })[0];
+          return {
+            id: id,
+            name: (org && name.toLowerCase().indexOf(org.toLowerCase()) < 0 ? org + " " : "") + name,
+            balance: Number(a.balance) || 0,
+            tx: (a.transactions || []).map(function (t) { return { t: (t.posted || t.transacted_at || Date.now() / 1000) * 1000, amt: Number(t.amount) || 0, name: String(t.payee || t.description || "Transaction").slice(0, 60) }; })
+              .concat((was && was.tx || []).filter(function (t) { return t.t < start * 1000 && t.t > Date.now() - 400 * 864e5; })) // up to about a year, so the chart grows over time
+          };
+        });
+        localStorage.setItem(BKEY, JSON.stringify(b));
+      });
+  }
+  $("bankSum").textContent = $("bankStatus").textContent = bank ? "Connected" : "Not connected";
+  $("bankOff").hidden = !!bank; $("bankOn").hidden = !bank;
+  if (bank && bank.last) { $("bankUpdatedRow").hidden = false; $("bankUpdated").textContent = new Date(bank.last).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); }
+  if (bank && bank.errors && bank.errors.length) bmsg.textContent = "SimpleFIN says: " + bank.errors.join(" ");
+  $("bankToken").addEventListener("input", function (e) { e.stopPropagation(); }); // keep the token out of the numbers form's save
+  $("bankConnect").addEventListener("click", function () {
+    var claim = null; try { claim = simplefin(atob($("bankToken").value.trim())); } catch (e) {}
+    if (!claim) { bmsg.textContent = "That does not look like a SimpleFIN setup token. Copy it again from SimpleFIN Bridge."; return; }
+    bmsg.textContent = "Connecting…";
+    fetch(claim.href, { method: "POST" })
+      .then(function (r) { if (!r.ok) throw new Error("SimpleFIN did not accept the token. A token works once; make a new one there."); return r.text(); })
+      .then(function (access) {
+        if (!simplefin(access)) throw new Error("SimpleFIN gave an answer this app does not understand.");
+        var b = { access: access.trim(), tried: Date.now() };
+        localStorage.setItem(BKEY, JSON.stringify(b)); // saved before the first pull: the token cannot be used twice
+        return bankPull(b);
+      })
+      .then(function () { location.reload(); })
+      .catch(function (e) { bmsg.textContent = e.message || "Could not connect. Check your internet and try again."; if (localStorage.getItem(BKEY)) location.reload(); });
+  });
+  $("bankSync").addEventListener("click", function () {
+    bmsg.textContent = "Updating…";
+    bankPull(bank).then(function () { location.reload(); }).catch(function (e) { bmsg.textContent = e.message || "Could not update. Check your internet and try again."; });
+  });
+  $("bankDrop").addEventListener("click", function () {
+    if (!confirm("Erase the bank key and your bank numbers from this phone?")) return;
+    localStorage.removeItem(BKEY); location.reload();
+  });
+  if (bank && Date.now() - (bank.tried || 0) > 4 * 36e5) { // SimpleFIN allows about 24 pulls a day; this stays far under
+    bank.tried = Date.now();
+    try { localStorage.setItem(BKEY, JSON.stringify(bank)); } catch (e) {}
+    bankPull(bank).then(function () { if (!dlg.open && !document.querySelector(".editing")) location.reload(); }).catch(function () {}); // quiet: the Bank page's Update now shows the reason
+  }
 
   // Phones keep an old copy of this page for a while. Ask the server which version is newest and move to it.
   $("ver").textContent = $("verFoot").textContent = "Version " + VERSION;
