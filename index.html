@@ -326,6 +326,11 @@ body::after { content: ""; position: fixed; z-index: -1; width: 70vmax; height: 
     <div class="actions"><button type="button" data-open="spent">Update spending</button><button type="button" data-open="budget">Budgets</button></div>
   </section>
 
+  <section class="panel" data-in="home" aria-label="My cards">
+    <div class="cardhead"><h2>My cards</h2><span class="chip">Sample</span></div>
+    <div class="stack" id="stack"></div>
+  </section>
+
   <section class="panel" data-in="home" aria-label="Balance over time">
     <div class="cardhead"><h2>Balance over time</h2><span class="chip">Sample</span></div>
     <div class="seg" id="range" role="group" aria-label="Time range"></div>
@@ -346,11 +351,6 @@ body::after { content: ""; position: fixed; z-index: -1; width: 70vmax; height: 
   <section class="panel" data-in="home" aria-label="Heads-up">
     <h2>Heads-up</h2>
     <ul class="nudges" id="nudges"></ul>
-  </section>
-
-  <section class="panel" data-in="home" aria-label="My cards">
-    <div class="cardhead"><h2>My cards</h2><span class="chip">Sample</span></div>
-    <div class="stack" id="stack"></div>
   </section>
 
   <section class="panel" data-in="home" aria-label="Recent transactions">
@@ -700,7 +700,7 @@ document.querySelectorAll(".tile, .heat div, .nudges li").forEach(function (t, i
 </script>
 <script>
 // Settings sheet: pages that push in, like the iPhone Settings app. Every edit is saved to this browser's storage at once; Done redraws the board.
-var VERSION = 14;
+var VERSION = 15;
 (function () {
   var dlg = $("settings"), form = $("setForm"), dirty = false, warned = false;
   function field(name, label, min) {
