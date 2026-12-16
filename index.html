@@ -291,6 +291,12 @@ body::after { content: ""; position: fixed; z-index: -1; width: 70vmax; height: 
 .tx .hide { grid-column: 2 / -1; margin-top: 6px; min-height: 40px; border: 0; border-radius: 12px; background: var(--panel); color: var(--text-2); font: 600 14px var(--body); cursor: pointer; }
 .tx .hide:focus-visible { outline: 2px solid var(--blue); }
 .tabbar button { min-width: 0; }
+/* Subs and Bills rows open the company's website: the name is the link, stretched over the whole row. The row's own button stays on top. */
+.tx li.link { position: relative; }
+.tx a.go { color: inherit; text-decoration: none; }
+.tx a.go::after { content: ""; position: absolute; inset: 0; border-radius: 16px; }
+.tx a.go:focus-visible::after { outline: 2px solid var(--blue); }
+.tx li.link .hide { position: relative; z-index: 1; }
 /* Bank spending list: each payee with a category picker in the app's own look. */
 .tx select { grid-column: 2 / -1; margin-top: 6px; min-height: 40px; padding: 0 12px; border: 0; border-radius: 12px; background: var(--panel); color: var(--text); font: 600 15px var(--body); }
 .tx select:focus-visible { outline: 2px solid var(--blue); }
@@ -436,7 +442,7 @@ a.addrow { display: flex; align-items: center; justify-content: center; text-dec
   <section class="panel" data-in="subs" aria-label="Subscriptions">
     <div class="cardhead"><h2>Subscriptions</h2><span class="chip bankchip">Sample</span></div>
     <div class="goalrow"><span class="num" id="subTotal"></span><span class="sub" id="subYear"></span></div>
-    <p class="sub">Charges that repeat, found in your transactions. Biggest first. Wallet can only show them; to cancel one, use that company's app or website.</p>
+    <p class="sub">Charges that repeat, found in your transactions. Biggest first. Tap one to open that company's website, where you can change or cancel it. Wallet itself cannot cancel anything.</p>
     <ul class="tx" id="subList"></ul>
     <button type="button" class="addrow" id="subUnhide" hidden></button>
   </section>
@@ -444,7 +450,7 @@ a.addrow { display: flex; align-items: center; justify-content: center; text-dec
   <section class="panel" data-in="bills" aria-label="Bills coming up">
     <div class="cardhead"><h2>Coming up</h2><span class="chip bankchip">Sample</span></div>
     <div class="goalrow"><span class="num" id="billTotal"></span><span class="sub">expected in the next 30 days</span></div>
-    <p class="sub">When each repeating charge should hit next. The dates are guesses from your past payments, so one can be a day or two off. Wallet does not send alerts; this list is here when you open it.</p>
+    <p class="sub">When each repeating charge should hit next. The dates are guesses from your past payments, so one can be a day or two off. Wallet does not send alerts; this list is here when you open it. Tap one to open that company's website.</p>
     <ul class="tx" id="billList"></ul>
   </section>
 
@@ -909,6 +915,22 @@ function recurring(txs) {
     { t: 30 * D, amt: -5, name: "Coffee Hut" }, { t: 37 * D, amt: -5, name: "Coffee Hut" }, { t: 20 * D, amt: -11, name: "Spotify" }, { t: 5 * D, amt: -300, name: "Transfer to Savings" }, { t: 35 * D, amt: -300, name: "Transfer to Savings" }]);
   if (r.map(function (x) { return x.key + ":" + x.every + ":" + x.sure; }).join() !== "coffee hut:7:true,netflix:30:true,spotify:30:false") console.error("Wallet self-check failed: subscriptions");
 })();
+// Pure: where to manage a charge. A known company's own account page; anything else gets a web search for its name.
+var SITES = [
+  [/\b(prime|amazon)\b/, "https://www.amazon.com/gp/css/homepage.html"], [/\b(microsoft|xbox)\b/, "https://account.microsoft.com/services"],
+  [/\bdisney\b/, "https://www.disneyplus.com/account"], [/\badobe\b/, "https://account.adobe.com/plans"], [/\bnetflix\b/, "https://www.netflix.com/account"],
+  [/\bspotify\b/, "https://www.spotify.com/account"], [/\bhulu\b/, "https://secure.hulu.com/account"], [/\b(apple|icloud)\b/, "https://apps.apple.com/account/subscriptions"],
+  [/\b(google|youtube)\b/, "https://play.google.com/store/account/subscriptions"], [/\bparamount\b/, "https://www.paramountplus.com/account/"], [/\bpeacock\b/, "https://www.peacocktv.com/account"],
+  [/\baudible\b/, "https://www.audible.com/account"], [/\b(openai|chatgpt)\b/, "https://chatgpt.com/"], [/\b(anthropic|claude)\b/, "https://claude.ai/settings/billing"], [/\bsimplefin\b/, "https://beta-bridge.simplefin.org/"]
+];
+function siteFor(name) {
+  var k = payeeKey(name), i;
+  for (i = 0; i < SITES.length; i++) if (SITES[i][0].test(k)) return SITES[i][1];
+  return "https://duckduckgo.com/?q=" + encodeURIComponent(k + " manage subscription");
+}
+if (siteFor("Prime Video*2K4") !== SITES[0][1] || siteFor("DISNEY PLUS 88") !== SITES[2][1] || siteFor("Joe's Gym") !== "https://duckduckgo.com/?q=joe%20s%20gym%20manage%20subscription") console.error("Wallet self-check failed: sites");
+// The row's name as a link that opens the site in a new tab.
+function siteLink(li, name) { var a = el("a", "go", name), b = el("b"); a.href = siteFor(name); a.target = "_blank"; a.rel = "noopener"; a.title = "Open the website for " + name; b.append(a); li.classList.add("link"); return b; }
 var SUBHIDE = []; try { SUBHIDE = JSON.parse(localStorage.getItem("wallet-subs-v1")) || []; } catch (e) {}
 var RECTX = LINKED ? BTX : [5, 35].map(function (g) { return { ago: g, amt: -15.99, name: "Streaming" }; }).concat([4, 34].map(function (g) { return { ago: g, amt: -80, name: "Phone bill" }; }), [12, 42].map(function (g) { return { ago: g, amt: -25, name: "Gym" }; }))
   .map(function (t) { return { t: new Date(now.getFullYear(), now.getMonth(), now.getDate() - t.ago).getTime(), amt: t.amt, name: t.name }; });
@@ -922,7 +944,7 @@ var shortDate = function (t) { return new Date(t).toLocaleDateString("en-US", { 
     var li = el("li"), ic = el("i", null, r.name.charAt(0).toUpperCase()), hide = el("button", "hide", "Not a subscription");
     li.style.setProperty("--i", i % 8); ic.setAttribute("aria-hidden", "true"); hide.type = "button";
     hide.addEventListener("click", function () { SUBHIDE.push(r.key); try { localStorage.setItem("wallet-subs-v1", JSON.stringify(SUBHIDE)); } catch (e) {} location.reload(); });
-    li.append(ic, el("b", null, r.name), el("span", "amt", cents(r.amt)), el("span", "sub", (r.every === 30 ? "Every month" : r.every === 14 ? "Every 2 weeks" : "Every week") + ", last paid " + shortDate(r.last) + (r.sure ? "" : ". Guessed from the name")), hide);
+    li.append(ic, siteLink(li, r.name), el("span", "amt", cents(r.amt)), el("span", "sub", (r.every === 30 ? "Every month" : r.every === 14 ? "Every 2 weeks" : "Every week") + ", last paid " + shortDate(r.last) + (r.sure ? "" : ". Guessed from the name")), hide);
     $("subList").append(li);
   });
   if (SUBHIDE.length) {
@@ -936,7 +958,7 @@ var shortDate = function (t) { return new Date(t).toLocaleDateString("en-US", { 
   due.forEach(function (r, i) {
     var li = el("li"), ic = el("i", null, r.name.charAt(0).toUpperCase()), days = Math.round((r.next - day0) / 864e5);
     li.style.setProperty("--i", i % 8); ic.setAttribute("aria-hidden", "true");
-    li.append(ic, el("b", null, r.name), el("span", "amt", cents(r.amt)), el("span", "sub " + (days < 0 ? "down" : ""), days < 0 ? "Was expected " + shortDate(r.next) + ", not seen yet" : shortDate(r.next) + (days === 0 ? ", today" : days === 1 ? ", tomorrow" : ", in " + days + " days")));
+    li.append(ic, siteLink(li, r.name), el("span", "amt", cents(r.amt)), el("span", "sub " + (days < 0 ? "down" : ""), days < 0 ? "Was expected " + shortDate(r.next) + ", not seen yet" : shortDate(r.next) + (days === 0 ? ", today" : days === 1 ? ", tomorrow" : ", in " + days + " days")));
     $("billList").append(li);
   });
 })();
@@ -1009,7 +1031,7 @@ document.querySelectorAll(".tile, .heat div, .nudges li").forEach(function (t, i
 </script>
 <script>
 // Settings sheet: pages that push in, like the iPhone Settings app. Every edit is saved to this browser's storage at once; Done redraws the board.
-var VERSION = 30;
+var VERSION = 31;
 addEventListener("keydown", function (e) { if (e.key === "Tab") document.documentElement.classList.add("keys"); });
 addEventListener("pointerdown", function () { document.documentElement.classList.remove("keys"); });
 (function () {
