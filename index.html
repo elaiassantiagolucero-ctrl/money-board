@@ -81,18 +81,11 @@ h2 { font: 600 13px/1.2 var(--body); letter-spacing: .08em; text-transform: uppe
 .top h1 { letter-spacing: .14em; font-size: 18px; }
 .tile, .heat div { box-shadow: inset 0 1px 0 rgba(255,255,255,.12); }
 .nudges li { border-radius: 0 10px 10px 0; }
-/* Hero depth: glow at the back, the balance in the middle, a skyline of this month's spending in front, and a reflection below the waterline. */
 .hero { position: relative; padding: 14px 2px 4px; display: flex; flex-direction: column; gap: 8px; }
 .hero > * { position: relative; }
-.glow { position: absolute; inset: -30px -16px 35%; background: radial-gradient(60% 60% at 45% 60%, rgba(51,140,237,.30), transparent 70%); pointer-events: none; }
 .big { display: block; font-size: clamp(84px, 27vw, 124px); font-weight: 600; line-height: .9; letter-spacing: -.01em; will-change: transform; }
-.skyline { --d: clamp(84px, 27vw, 124px); z-index: 2; display: flex; align-items: flex-end; gap: 3px; height: calc(var(--d) * .56); margin-top: calc(var(--d) * -.36); border-bottom: 1px solid #44505f; }
-.skyline i { flex: 1; background: linear-gradient(#202836, var(--bg)); border-top: 1px solid #4a586c; border-radius: 3px 3px 0 0; }
-.mirror { position: relative; height: 58px; overflow: hidden; transform: scaleY(-1); opacity: .35; filter: blur(2px); -webkit-mask-image: linear-gradient(to top, #000, transparent 75%); mask-image: linear-gradient(to top, #000, transparent 75%); }
-.mirror span { position: absolute; left: 0; bottom: 0; }
 /* Motion: scroll drives it. Sections settle and fill in as they enter view. */
 .motion #balance { animation: emerge 1s cubic-bezier(.32,.72,0,1) both; }
-.motion .skyline i { animation: grow .8s cubic-bezier(.32,.72,0,1) both; animation-delay: calc(var(--i, 0) * 50ms); transform-origin: bottom; }
 .motion .panel { transition: transform .7s cubic-bezier(.32,.72,0,1), opacity .7s ease-out; }
 .motion .panel:not(.in) { transform: translateY(28px) scale(.96); opacity: .45; }
 .motion .fill { transition: width .9s cubic-bezier(.32,.72,0,1) .25s; }
@@ -122,9 +115,6 @@ h2 { font: 600 20px/1.2 var(--body); letter-spacing: -.01em; text-transform: non
 .panel { border: 0; box-shadow: none; border-radius: 22px; padding: 18px; gap: 14px; }
 .num, .tile b, .heat b { font-family: var(--display); font-weight: 700; letter-spacing: -.02em; }
 .big { font-size: var(--d); line-height: 1; }
-.skyline { --d: inherit; border-bottom-color: var(--line); gap: 4px; }
-.skyline i { background: linear-gradient(#2c2c2e, #000); border-top: 0; border-radius: 6px 6px 0 0; }
-.glow { background: radial-gradient(60% 60% at 45% 60%, rgba(10,132,255,.28), transparent 70%); }
 .track { height: 8px; border-radius: 999px; background: var(--inset); }
 .fill { border-radius: 999px; }
 .pace { border-radius: 2px; }
@@ -170,6 +160,28 @@ button.field:active { background: var(--inset); }
 /* Installed app: keep clear of the notch and the home bar. */
 .top { padding-top: calc(14px + env(safe-area-inset-top)); }
 main { padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
+/* Banking look: the layout of a money app, not a fitness tracker. A plain centred balance with two action pills, one green accent, flat numerals, and tabs along the bottom. Overrides the rules above. */
+:root { --blue: #2fd47a; --good: #2fd47a; --panel: #161618; --inset: #232326; --display: var(--body); --d: clamp(56px, 17vw, 80px); }
+[hidden] { display: none !important; }
+main { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
+.top h1 { font-size: 20px; font-weight: 600; letter-spacing: -.01em; }
+.hero { align-items: center; text-align: center; gap: 6px; padding: 26px 0 6px; }
+.hero .label { flex-direction: column; gap: 8px; }
+.big { font-weight: 700; letter-spacing: -.035em; }
+.num, .tile b, .heat b { letter-spacing: -.02em; }
+.actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; margin-top: 18px; }
+.actions button { min-height: 52px; border: 0; border-radius: 999px; background: var(--inset); color: var(--text); font: 600 17px var(--body); cursor: pointer; }
+.actions button:active { background: #303034; }
+.actions button:focus-visible, .tabbar button:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+.fill { background: var(--blue); }
+.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: flex; justify-content: center; padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); background: rgba(0,0,0,.72); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); border-top: 1px solid var(--line); }
+.tabbar button { flex: 1; max-width: 150px; min-height: 50px; border: 0; background: none; color: var(--text-2); font: 500 11px var(--body); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; cursor: pointer; }
+.tabbar button[aria-current=page] { color: var(--blue); }
+/* Anything showing one of your numbers can be tapped to change it. */
+[data-open] { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+[data-open]:not(button):active { opacity: .6; }
+[data-open]:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 12px; }
+.row { padding: 4px 0; }
 </style>
 </head>
 <body>
@@ -179,18 +191,15 @@ main { padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
     <button type="button" id="openSettings" aria-label="Settings"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h9M17 6h2M3 16h2M10 16h9"/><circle cx="14.5" cy="6" r="2.5"/><circle cx="7.5" cy="16" r="2.5"/></svg></button>
   </div>
 
-  <section class="hero" aria-label="Balance">
-    <div class="glow" id="glow"></div>
+  <section class="hero" data-in="home" aria-label="Balance">
     <div class="label"><h2>Balance</h2><span class="chip">Sample numbers</span></div>
-    <div class="stage">
-      <div class="num big" id="balance"></div>
-      <div class="skyline" id="skyline" aria-hidden="true"></div>
-      <div class="mirror" aria-hidden="true"><span class="num big" id="mirror"></span></div>
-    </div>
+    <div class="num big" id="balance" data-open="money" role="button" tabindex="0" aria-describedby="tapHint"></div>
     <p class="sub" id="month"></p>
+    <p class="sub" id="tapHint" hidden>Opens the page where you change it.</p>
+    <div class="actions"><button type="button" data-open="spent">Update spending</button><button type="button" data-open="budget">Budgets</button></div>
   </section>
 
-  <section class="panel" aria-label="Savings goal">
+  <section class="panel" data-in="home" aria-label="Savings goal" data-open="spent" role="button" tabindex="0">
     <h2>Saved this month</h2>
     <div class="goalrow">
       <span class="num" id="saved"></span>
@@ -200,23 +209,23 @@ main { padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
     <p class="sub" id="paceText"></p>
   </section>
 
-  <section class="panel" aria-label="Heads-up">
+  <section class="panel" data-in="home" aria-label="Heads-up">
     <h2>Heads-up</h2>
     <ul class="nudges" id="nudges"></ul>
   </section>
 
-  <section class="panel" aria-label="Spending map">
+  <section class="panel" data-in="spending" aria-label="Spending map">
     <h2>Where it went</h2>
     <div class="map" id="map"></div>
     <p class="detail" id="detail">Tap a square for details. Bigger and brighter means more spent.</p>
   </section>
 
-  <section class="panel" aria-label="Spending against budget">
+  <section class="panel" data-in="spending" aria-label="Spending against budget">
     <h2>Against budget</h2>
     <div class="rows" id="rows"></div>
   </section>
 
-  <section class="panel" aria-label="Markets">
+  <section class="panel" data-in="markets" aria-label="Markets">
     <h2>Markets</h2>
     <div class="heat" id="heat"></div>
     <table class="watch" id="watch" aria-label="Watchlist"></table>
@@ -226,6 +235,12 @@ main { padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
   <p class="foot" id="footNote">Every figure here is a sample. Tap the button at the top right to enter your own.</p>
   <p class="foot" id="verFoot"></p>
 </main>
+
+<nav class="tabbar" aria-label="Sections">
+  <button type="button" data-tab="home"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>Home</button>
+  <button type="button" data-tab="spending"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>Spending</button>
+  <button type="button" data-tab="markets"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>Markets</button>
+</nav>
 
 <dialog id="settings" aria-label="Settings">
   <form id="setForm" onsubmit="return false">
@@ -366,8 +381,8 @@ nudgesFor(CATS, GOAL, pace).forEach(function (n) {
   $("nudges").append(li);
 });
 
-// Spending map: one blue ramp, darker to brighter with the amount (sequential, single hue).
-var RAMP = ["#0e3d7e", "#0f4a96", "#1757ac", "#1b64be", "#2370cd"];
+// Spending map: one green ramp, darker to brighter with the amount (sequential, single hue).
+var RAMP = ["#0d4428", "#115634", "#15683f", "#197a4a", "#1d8c55"];
 var sorted = CATS.filter(function (c) { return c.spent > 0; }).sort(function (a, b) { return b.spent - a.spent; });
 var max = sorted.length ? sorted[0].spent : 0, totalSpent = sorted.reduce(function (s, c) { return s + c.spent; }, 0);
 if (!sorted.length) $("detail").textContent = "No spending entered yet.";
@@ -386,7 +401,8 @@ if (!sorted.length) $("detail").textContent = "No spending entered yet.";
 });
 
 CATS.forEach(function (c) {
-  var row = el("div", "row"), amt = el("span", "amt"), over = c.name !== "Saving" && c.spent > c.budget;
+  var row = el("div", "row"); row.dataset.open = "budget"; row.tabIndex = 0; row.setAttribute("role", "button");
+  var amt = el("span", "amt"), over = c.name !== "Saving" && c.spent > c.budget;
   amt.append(el("strong", null, money(c.spent)), document.createTextNode(" / " + money(c.budget)));
   if (over) amt.append(el("span", "over", "  ▲ over"));
   var track = el("div", "track"), fill = el("div", "fill");
@@ -415,18 +431,15 @@ STOCKS.forEach(function (s) {
 });
 </script>
 <script>
-// Hero layers: the skyline is this month's spending per category; the mirror repeats the balance.
-(function () {
-  var top = Math.max.apply(null, CATS.map(function (c) { return c.spent; })) || 1;
-  [3, 0, 5, 2, 7, 1, 6, 4].map(function (k) { return CATS[k]; }).forEach(function (c, i) {
-    var bar = document.createElement("i");
-    bar.style.height = Math.max(34, c.spent / top * 100) + "%";
-    bar.style.setProperty("--i", i);
-    $("skyline").append(bar);
-  });
-  $("mirror").textContent = money(BALANCE);
-  document.querySelectorAll(".tile, .heat div, .nudges li").forEach(function (t, i) { t.style.setProperty("--i", i % 8); });
-})();
+// Tabs: each section belongs to one tab; only the current tab's sections are shown.
+function showTab(name) {
+  document.querySelectorAll("[data-in]").forEach(function (s) { s.hidden = s.dataset.in !== name; });
+  document.querySelectorAll(".tabbar button").forEach(function (b) { b.setAttribute("aria-current", b.dataset.tab === name ? "page" : "false"); });
+  scrollTo(0, 0);
+}
+document.querySelectorAll(".tabbar button").forEach(function (b) { b.addEventListener("click", function () { showTab(b.dataset.tab); }); });
+showTab("home");
+document.querySelectorAll(".tile, .heat div, .nudges li").forEach(function (t, i) { t.style.setProperty("--i", i % 8); });
 
 // Motion. Skipped when the viewer asks for reduced motion; then every section is simply in place.
 (function () {
@@ -442,7 +455,7 @@ STOCKS.forEach(function (s) {
       if (p < 1) { nodes.forEach(function (n) { n.textContent = money(to * (1 - Math.pow(1 - p, 3))); }); requestAnimationFrame(step); } else done();
     })(t0);
   }
-  count([$("balance"), $("mirror")], BALANCE);
+  count([$("balance")], BALANCE);
 
   var io = new IntersectionObserver(function (entries) {
     entries.forEach(function (e) {
@@ -458,7 +471,7 @@ STOCKS.forEach(function (s) {
 </script>
 <script>
 // Settings sheet: pages that push in, like the iPhone Settings app. Every edit is saved to this browser's storage at once; Done redraws the board.
-var VERSION = 11;
+var VERSION = 12;
 (function () {
   var dlg = $("settings"), form = $("setForm"), dirty = false, warned = false;
   function field(name, label, min) {
@@ -488,6 +501,11 @@ var VERSION = 11;
     dirty = false; show("main"); dlg.showModal();
   });
   document.querySelectorAll("[data-go]").forEach(function (b) { b.addEventListener("click", function () { show(b.dataset.go); }); });
+  document.querySelectorAll("[data-open]").forEach(function (b) {
+    var go = function () { $("openSettings").click(); show(b.dataset.open); };
+    b.addEventListener("click", go);
+    if (b.tagName !== "BUTTON") b.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
+  });
   $("setBack").addEventListener("click", function () { show("main"); });
   form.addEventListener("input", function () {
     dirty = true;
