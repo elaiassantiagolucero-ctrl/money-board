@@ -138,6 +138,28 @@ h2 { font: 600 20px/1.2 var(--body); letter-spacing: -.01em; text-transform: non
 .heat b { font-size: 19px; }
 .watch { font-size: 17px; }
 .watch td { padding: 12px 0; }
+/* Settings: a full-screen sheet in the grouped-list style. Numbers typed here stay in this browser's storage. */
+.top button { flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--panel); color: var(--blue); display: grid; place-items: center; cursor: pointer; }
+.hero .label { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.chip.real { color: var(--good); background: rgba(48,209,88,.16); }
+dialog { border: 0; padding: 0; margin: 0 auto; width: 100%; max-width: 460px; height: 100%; max-height: 100%; background: var(--bg); color: var(--text); }
+dialog::backdrop { background: var(--bg); }
+dialog form { padding: 0 16px calc(32px + env(safe-area-inset-bottom)); }
+.sheetbar { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center; margin: 0 -16px; padding: calc(8px + env(safe-area-inset-top)) 8px 8px; background: rgba(0,0,0,.7); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); }
+.sheetbar h2 { font-size: 17px; }
+.sheetbar button { border: 0; background: none; color: var(--blue); font: 400 17px var(--body); min-width: 64px; min-height: 44px; padding: 0 8px; cursor: pointer; }
+.sheetbar button[type=submit] { font-weight: 600; }
+dialog h3 { margin: 22px 16px 8px; font: 400 13px/1.2 var(--body); letter-spacing: .02em; text-transform: uppercase; color: var(--text-2); }
+.group { background: var(--panel); border-radius: 14px; overflow: hidden; }
+.group p { margin: 0; padding: 14px 16px; font-size: 15px; color: var(--text-2); }
+.field { display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 0 16px; }
+.field + .field { border-top: 1px solid var(--line); }
+.field > span:first-child { flex: 1; }
+.field input, .field .col { width: 84px; text-align: right; }
+.field input { border: 0; border-radius: 8px; background: none; color: var(--text); font: 400 17px var(--display); padding: 10px 6px; }
+.field input:focus-visible, dialog button:focus-visible, .top button:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+.field .col { font-size: 13px; color: var(--text-2); padding-right: 6px; }
+.danger { width: 100%; min-height: 50px; margin: 22px 0 12px; border: 0; border-radius: 14px; background: var(--panel); color: var(--bad); font: 400 17px var(--body); cursor: pointer; }
 /* Installed app: keep clear of the notch and the home bar. */
 .top { padding-top: calc(14px + env(safe-area-inset-top)); }
 main { padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
@@ -147,12 +169,12 @@ main { padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
 <main>
   <div class="top">
     <h1>Money board</h1>
-    <span class="chip">Sample numbers</span>
+    <button type="button" id="openSettings" aria-label="Settings"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h9M17 6h2M3 16h2M10 16h9"/><circle cx="14.5" cy="6" r="2.5"/><circle cx="7.5" cy="16" r="2.5"/></svg></button>
   </div>
 
   <section class="hero" aria-label="Balance">
     <div class="glow" id="glow"></div>
-    <h2>Balance</h2>
+    <div class="label"><h2>Balance</h2><span class="chip">Sample numbers</span></div>
     <div class="stage">
       <div class="num big" id="balance"></div>
       <div class="skyline" id="skyline" aria-hidden="true"></div>
@@ -194,9 +216,32 @@ main { padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
     <p class="sub">Made-up tickers and prices. Your own watchlist and real prices come later. This page only shows prices; it doesn't buy or sell.</p>
   </section>
 
-  <p class="foot" id="diag"></p>
-  <p class="foot">Version 7, app. Every figure here is a sample until your bank file is connected.</p>
+  <p class="foot" id="footNote">Every figure here is a sample. Tap the button at the top right to enter your own.</p>
+  <p class="foot">Version 8</p>
 </main>
+
+<dialog id="settings" aria-labelledby="setTitle">
+  <form id="setForm" method="dialog">
+    <div class="sheetbar">
+      <button type="button" id="setCancel">Cancel</button>
+      <h2 id="setTitle">Settings</h2>
+      <button type="submit">Save</button>
+    </div>
+    <h3>Your money</h3>
+    <div class="group">
+      <label class="field"><span>Balance</span><input name="balance" type="number" inputmode="decimal" step="any" required></label>
+      <label class="field"><span>Monthly savings goal</span><input name="goal" type="number" inputmode="decimal" step="any" min="1" required></label>
+    </div>
+    <h3>This month</h3>
+    <div class="group" id="setCats">
+      <div class="field" aria-hidden="true"><span></span><span class="col">Spent</span><span class="col">Budget</span></div>
+    </div>
+    <h3>Bank</h3>
+    <div class="group"><p>Not connected. For now, type your numbers above. A link to your bank needs a go-between service and is not built yet.</p></div>
+    <button type="button" class="danger" id="setReset">Go back to sample numbers</button>
+    <p class="sub">Your numbers are saved on this phone only. They are never sent anywhere. Clearing this site's data in your browser erases them.</p>
+  </form>
+</dialog>
 
 <script>
 // Sample data: replaced by real transactions once the bank file is connected.
@@ -217,7 +262,7 @@ var STOCKS = [
   { t: "EEE", price: 95.6, chg: 0.3 }, { t: "FFF", price: 12.85, chg: 0 }
 ];
 
-function money(n) { return "$" + Math.round(n).toLocaleString("en-US"); }
+function money(n) { n = Math.round(n); return (n < 0 ? "-$" : "$") + Math.abs(n).toLocaleString("en-US"); }
 function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 function $(id) { return document.getElementById(id); }
 
@@ -257,6 +302,28 @@ function treemap(items, x, y, w, h) {
   if (!ok) { console.error("Money board self-check failed"); document.querySelector(".chip").textContent = "Check failed"; }
 })();
 
+// Your own numbers, if you saved any in Settings. They live in this browser's storage only.
+var STORE = "money-board-v1", REAL = false;
+(function () {
+  try {
+    var d = JSON.parse(localStorage.getItem(STORE));
+    if (!d) return;
+    var num = function (v, fallback, min) { v = Number(v); return v !== null && isFinite(v) && v >= min ? v : fallback; };
+    BALANCE = num(d.balance, BALANCE, -Infinity);
+    GOAL = num(d.goal, GOAL, 1);
+    CATS.forEach(function (c) {
+      var s = (d.cats || {})[c.name] || {};
+      c.spent = num(s.spent, c.spent, 0);
+      c.budget = c.name === "Saving" ? GOAL : num(s.budget, c.budget, 0);
+    });
+    REAL = true;
+  } catch (e) {} // storage blocked or unreadable: keep the samples
+})();
+if (REAL) {
+  var chip = document.querySelector(".chip"); chip.textContent = "Your numbers"; chip.classList.add("real");
+  $("footNote").textContent = "Balance and spending are your numbers, saved on this phone only. Markets are still samples.";
+}
+
 var now = new Date(), day = now.getDate(), dim = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
 var saved = CATS[1].spent, pace = paceFor(GOAL, day, dim);
 
@@ -277,9 +344,10 @@ nudgesFor(CATS, GOAL, pace).forEach(function (n) {
 
 // Spending map: one blue ramp, darker to brighter with the amount (sequential, single hue).
 var RAMP = ["#0e3d7e", "#0f4a96", "#1757ac", "#1b64be", "#2370cd"];
-var sorted = CATS.slice().sort(function (a, b) { return b.spent - a.spent; });
-var max = sorted[0].spent, totalSpent = sorted.reduce(function (s, c) { return s + c.spent; }, 0);
-treemap(sorted, 0, 0, 100, 100).forEach(function (r) {
+var sorted = CATS.filter(function (c) { return c.spent > 0; }).sort(function (a, b) { return b.spent - a.spent; });
+var max = sorted.length ? sorted[0].spent : 0, totalSpent = sorted.reduce(function (s, c) { return s + c.spent; }, 0);
+if (!sorted.length) $("detail").textContent = "No spending entered yet.";
+(sorted.length ? treemap(sorted, 0, 0, 100, 100) : []).forEach(function (r) {
   var c = r.item, b = el("button", "tile" + (r.w < 24 || r.h < 22 ? " small" : ""));
   b.type = "button";
   b.style.cssText = "left:calc(" + r.x + "% + 1px);top:calc(" + r.y + "% + 1px);width:calc(" + r.w + "% - 2px);height:calc(" + r.h + "% - 2px);background:" +
@@ -298,7 +366,7 @@ CATS.forEach(function (c) {
   amt.append(el("strong", null, money(c.spent)), document.createTextNode(" / " + money(c.budget)));
   if (over) amt.append(el("span", "over", "  ▲ over"));
   var track = el("div", "track"), fill = el("div", "fill");
-  fill.style.width = Math.min(100, c.spent / c.budget * 100) + "%";
+  fill.style.width = (c.budget ? Math.min(100, c.spent / c.budget * 100) : c.spent ? 100 : 0) + "%";
   if (over) fill.style.background = "var(--warn)";
   track.append(fill);
   row.append(el("span", null, c.name), amt, track);
@@ -325,7 +393,7 @@ STOCKS.forEach(function (s) {
 <script>
 // Hero layers: the skyline is this month's spending per category; the mirror repeats the balance.
 (function () {
-  var top = Math.max.apply(null, CATS.map(function (c) { return c.spent; }));
+  var top = Math.max.apply(null, CATS.map(function (c) { return c.spent; })) || 1;
   [3, 0, 5, 2, 7, 1, 6, 4].map(function (k) { return CATS[k]; }).forEach(function (c, i) {
     var bar = document.createElement("i");
     bar.style.height = Math.max(34, c.spent / top * 100) + "%";
@@ -377,12 +445,42 @@ STOCKS.forEach(function (s) {
 })();
 </script>
 <script>
-// Temporary: one line that says how this device shows the page, to chase a phone-only difference.
-setTimeout(function () {
-  $("diag").textContent = "Check " + innerWidth + " by " + innerHeight + ", page " + document.documentElement.scrollHeight
-    + ", motion " + (document.documentElement.classList.contains("motion") ? "on" : "off")
-    + ", shown " + document.querySelectorAll(".panel.in").length + " of " + document.querySelectorAll(".panel").length;
-}, 1500);
+// Settings sheet: fill it from the current numbers, save to this browser's storage, then redraw by reloading.
+(function () {
+  var dlg = $("settings"), form = $("setForm");
+  CATS.forEach(function (c) {
+    var row = el("div", "field"), saving = c.name === "Saving";
+    row.append(el("span", null, saving ? "Saved" : c.name));
+    ["spent", "budget"].forEach(function (k) {
+      if (saving && k === "budget") { row.append(el("span", "col", "goal")); return; } // the Saving budget is the savings goal
+      var i = el("input"); i.type = "number"; i.inputMode = "decimal"; i.step = "any"; i.min = "0"; i.required = true;
+      i.name = c.name + "." + k; i.setAttribute("aria-label", c.name + " " + k);
+      row.append(i);
+    });
+    $("setCats").append(row);
+  });
+  $("openSettings").addEventListener("click", function () {
+    form.elements.balance.value = BALANCE; form.elements.goal.value = GOAL;
+    CATS.forEach(function (c) { ["spent", "budget"].forEach(function (k) { var i = form.elements[c.name + "." + k]; if (i) i.value = c[k]; }); });
+    dlg.showModal();
+  });
+  $("setCancel").addEventListener("click", function () { dlg.close(); });
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var d = { balance: Number(form.elements.balance.value), goal: Number(form.elements.goal.value), cats: {} };
+    CATS.forEach(function (c) {
+      var b = form.elements[c.name + ".budget"];
+      d.cats[c.name] = { spent: Number(form.elements[c.name + ".spent"].value), budget: b ? Number(b.value) : d.goal };
+    });
+    try { localStorage.setItem(STORE, JSON.stringify(d)); } catch (err) { alert("This browser would not save your numbers. Private browsing blocks it."); return; }
+    location.reload();
+  });
+  $("setReset").addEventListener("click", function () {
+    if (!confirm("Erase your numbers from this phone and show the samples again?")) return;
+    try { localStorage.removeItem(STORE); } catch (err) {}
+    location.reload();
+  });
+})();
 </script>
 </body>
 </html>
