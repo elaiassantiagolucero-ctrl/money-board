@@ -477,7 +477,7 @@ a.addrow { display: flex; align-items: center; justify-content: center; text-dec
     </section>
     <section class="page" id="pg-money" data-title="Balance and goal" hidden>
       <div class="group" id="setMoney"></div>
-      <p class="sub note">Balance is what is in your account right now. The goal is how much you want to save each month.</p>
+      <p class="sub note">Balance is what is in your account right now. The goal is how much you want to save each month. The investments percent sets the Investments box: that share of your savings account.</p>
     </section>
     <section class="page" id="pg-spent" data-title="Spending this month" hidden>
       <div class="group" id="setSpent"></div>
@@ -524,6 +524,7 @@ a.addrow { display: flex; align-items: center; justify-content: center; text-dec
 <script>
 // Sample data: replaced by real transactions once the bank file is connected.
 var BALANCE = 2480, GOAL = 1000;
+var INVPCT = 10; // Investments as a percent of the savings account; changed in Settings
 var CATS = [
   { name: "Rent", spent: 900, budget: 900 },
   { name: "Saving", spent: 640, budget: GOAL },
@@ -586,6 +587,7 @@ var STORE = "money-board-v1", REAL = false, REMOVED = []; // REMOVED: built-in c
     var num = function (v, fallback, min) { v = Number(v); return v !== null && isFinite(v) && v >= min ? v : fallback; };
     BALANCE = num(d.balance, BALANCE, -Infinity);
     GOAL = num(d.goal, GOAL, 1);
+    INVPCT = Math.min(100, num(d.invest, INVPCT, 0));
     CATS.forEach(function (c) {
       var s = (d.cats || {})[c.name] || {};
       c.spent = num(s.spent, c.spent, 0);
@@ -875,14 +877,14 @@ INV.forEach(function (v, i) {
   });
   $("bars").append(b);
 });
-// Linked savings account: Investments is a set share of it (10%), not a sample. The made-up monthly bars are hidden.
-var INV_SHARE = 0.10;
+// Linked savings account: Investments is a set share of it (INVPCT), not a sample. The made-up monthly bars are hidden.
+var INV_SHARE = INVPCT / 100;
 if (SAV) {
   $("invTotal").textContent = money(SAV.balance * INV_SHARE);
-  $("invSub").textContent = "10% of your savings";
+  $("invSub").textContent = INVPCT + "% of your savings";
   $("invChip").textContent = "Your bank"; $("invChip").classList.add("real");
   $("bars").hidden = true;
-  $("barNote").textContent = "Your savings hold " + money(SAV.balance) + ". Ten percent of that is " + money(SAV.balance * INV_SHARE) + ".";
+  $("barNote").textContent = "Your savings hold " + money(SAV.balance) + ". " + INVPCT + "% of that is " + money(SAV.balance * INV_SHARE) + ". Change the percent in Settings, then Balance and goal.";
   $("footNote").textContent = $("footNote").textContent.replace("Investments are samples.", "Market prices come live from TradingView.");
 }
 </script>
@@ -929,7 +931,7 @@ document.querySelectorAll(".tile, .heat div, .nudges li").forEach(function (t, i
 </script>
 <script>
 // Settings sheet: pages that push in, like the iPhone Settings app. Every edit is saved to this browser's storage at once; Done redraws the board.
-var VERSION = 28;
+var VERSION = 29;
 addEventListener("keydown", function (e) { if (e.key === "Tab") document.documentElement.classList.add("keys"); });
 addEventListener("pointerdown", function () { document.documentElement.classList.remove("keys"); });
 (function () {
@@ -940,7 +942,8 @@ addEventListener("pointerdown", function () { document.documentElement.classList
     l.append(el("span", null, label), i);
     return l;
   }
-  $("setMoney").append(field("balance", "Balance"), field("goal", "Monthly savings goal", 1));
+  $("setMoney").append(field("balance", "Balance"), field("goal", "Monthly savings goal", 1), field("invest", "Investments, % of savings", 0));
+  form.elements.invest.max = 100;
   CATS.forEach(function (c) {
     var saving = c.name === "Saving";
     $("setSpent").append(field(c.name + ".spent", saving ? "Saved" : c.name, 0));
@@ -956,7 +959,7 @@ addEventListener("pointerdown", function () { document.documentElement.classList
     dlg.scrollTop = 0;
   }
   function fill() {
-    form.elements.balance.value = BALANCE; form.elements.goal.value = GOAL;
+    form.elements.balance.value = BALANCE; form.elements.goal.value = GOAL; form.elements.invest.value = INVPCT;
     CATS.forEach(function (c) { ["spent", "budget"].forEach(function (k) { var i = form.elements[c.name + "." + k]; if (i) i.value = c[k]; }); });
   }
   $("openSettings").addEventListener("click", function () { fill(); show("main"); dlg.showModal(); });
@@ -969,7 +972,7 @@ addEventListener("pointerdown", function () { document.documentElement.classList
   $("setBack").addEventListener("click", function () { show("main"); });
   form.addEventListener("input", function () {
     dirty = true;
-    var d = { balance: val("balance"), goal: val("goal"), cats: {}, removed: REMOVED, b0: 1 };
+    var d = { balance: val("balance"), goal: val("goal"), invest: Math.max(0, Math.min(100, val("invest"))), cats: {}, removed: REMOVED, b0: 1 };
     CATS.forEach(function (c) { d.cats[c.name] = { spent: val(c.name + ".spent"), budget: c.name === "Saving" ? d.goal : val(c.name + ".budget") }; });
     try { localStorage.setItem(STORE, JSON.stringify(d)); }
     catch (err) { if (!warned) { warned = true; alert("This browser would not save your numbers. Private browsing blocks it."); } }
