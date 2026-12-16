@@ -182,6 +182,18 @@ main { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
 [data-open]:not(button):active { opacity: .6; }
 [data-open]:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 12px; }
 .row { padding: 4px 0; }
+/* Edit mode on the budget card. */
+.cardhead { display: flex; justify-content: space-between; align-items: center; }
+.cardhead button { border: 0; background: none; color: var(--blue); font: 600 17px var(--body); min-height: 44px; padding: 0 4px; cursor: pointer; }
+.editing .amt { display: none; }
+.editing .row { align-items: center; cursor: default; }
+.edit, .edithead { display: flex; gap: 8px; justify-content: flex-end; }
+.edit input { width: 84px; text-align: right; border: 0; border-radius: 10px; background: var(--inset); color: var(--text); font: 400 17px var(--body); padding: 9px 10px; }
+.edit input:focus-visible, .cardhead button:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+.edithead span { width: 84px; text-align: right; padding-right: 10px; font-size: 13px; color: var(--text-2); }
+.addrow { min-height: 50px; border: 0; border-radius: 999px; background: var(--inset); color: var(--blue); font: 600 17px var(--body); cursor: pointer; }
+.addrow:focus-visible, .rm:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+.rm { grid-column: 1 / -1; justify-self: end; border: 0; background: none; color: var(--bad); font: 400 15px var(--body); min-height: 36px; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -221,8 +233,9 @@ main { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
   </section>
 
   <section class="panel" data-in="spending" aria-label="Spending against budget">
-    <h2>Against budget</h2>
+    <div class="cardhead"><h2>Against budget</h2><button type="button" id="editRows">Edit</button></div>
     <div class="rows" id="rows"></div>
+    <button type="button" class="addrow" id="addCat">+ Add category</button>
   </section>
 
   <section class="panel" data-in="markets" aria-label="Markets">
@@ -355,6 +368,9 @@ var STORE = "money-board-v1", REAL = false;
       c.spent = num(s.spent, c.spent, 0);
       c.budget = c.name === "Saving" ? GOAL : num(s.budget, c.budget, 0);
     });
+    Object.keys(d.cats || {}).forEach(function (k) { // categories you added yourself
+      if (!CATS.some(function (c) { return c.name === k; })) CATS.push({ name: k, spent: num(d.cats[k].spent, 0, 0), budget: num(d.cats[k].budget, 0, 0), custom: true });
+    });
     REAL = true;
   } catch (e) {} // storage blocked or unreadable: keep the samples
 })();
@@ -436,9 +452,11 @@ function showTab(name) {
   document.querySelectorAll("[data-in]").forEach(function (s) { s.hidden = s.dataset.in !== name; });
   document.querySelectorAll(".tabbar button").forEach(function (b) { b.setAttribute("aria-current", b.dataset.tab === name ? "page" : "false"); });
   scrollTo(0, 0);
+  try { sessionStorage.setItem("tab", name); } catch (e) {} // so a redraw comes back to the same tab
 }
 document.querySelectorAll(".tabbar button").forEach(function (b) { b.addEventListener("click", function () { showTab(b.dataset.tab); }); });
-showTab("home");
+var startTab = "home"; try { startTab = sessionStorage.getItem("tab") || "home"; } catch (e) {}
+showTab(document.querySelector(".tabbar [data-tab=" + JSON.stringify(startTab) + "]") ? startTab : "home");
 document.querySelectorAll(".tile, .heat div, .nudges li").forEach(function (t, i) { t.style.setProperty("--i", i % 8); });
 
 // Motion. Skipped when the viewer asks for reduced motion; then every section is simply in place.
@@ -471,7 +489,7 @@ document.querySelectorAll(".tile, .heat div, .nudges li").forEach(function (t, i
 </script>
 <script>
 // Settings sheet: pages that push in, like the iPhone Settings app. Every edit is saved to this browser's storage at once; Done redraws the board.
-var VERSION = 12;
+var VERSION = 13;
 (function () {
   var dlg = $("settings"), form = $("setForm"), dirty = false, warned = false;
   function field(name, label, min) {
@@ -495,16 +513,16 @@ var VERSION = 12;
     $("sumSpent").textContent = money(CATS.reduce(function (s, c) { return s + (c.name === "Saving" ? 0 : val(c.name + ".spent")); }, 0));
     dlg.scrollTop = 0;
   }
-  $("openSettings").addEventListener("click", function () {
+  function fill() {
     form.elements.balance.value = BALANCE; form.elements.goal.value = GOAL;
     CATS.forEach(function (c) { ["spent", "budget"].forEach(function (k) { var i = form.elements[c.name + "." + k]; if (i) i.value = c[k]; }); });
-    dirty = false; show("main"); dlg.showModal();
-  });
+  }
+  $("openSettings").addEventListener("click", function () { fill(); show("main"); dlg.showModal(); });
   document.querySelectorAll("[data-go]").forEach(function (b) { b.addEventListener("click", function () { show(b.dataset.go); }); });
   document.querySelectorAll("[data-open]").forEach(function (b) {
     var go = function () { $("openSettings").click(); show(b.dataset.open); };
-    b.addEventListener("click", go);
-    if (b.tagName !== "BUTTON") b.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
+    b.addEventListener("click", function () { if (!b.closest(".editing")) go(); });
+    if (b.tagName !== "BUTTON") b.addEventListener("keydown", function (e) { if (b.closest(".editing")) return; if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
   });
   $("setBack").addEventListener("click", function () { show("main"); });
   form.addEventListener("input", function () {
@@ -519,6 +537,39 @@ var VERSION = 12;
   $("setReset").addEventListener("click", function () {
     if (!confirm("Erase your numbers from this phone and show the samples again?")) return;
     try { localStorage.removeItem(STORE); } catch (err) {}
+    location.reload();
+  });
+  // Edit button on the budget card: every row turns into two boxes, spent and budget. They write through the same save as Settings.
+  $("editRows").addEventListener("click", function () {
+    var box = $("rows");
+    if (!box.classList.toggle("editing")) { if (dirty) location.reload(); else { box.querySelectorAll(".edit, .edithead").forEach(function (e) { e.remove(); }); this.textContent = "Edit"; } return; }
+    fill(); this.textContent = "Done";
+    var head = el("div", "edithead"); head.append(el("span", null, "Spent"), el("span", null, "Budget")); box.prepend(head);
+    box.querySelectorAll(".row").forEach(function (row, n) {
+      var c = CATS[n], pair = el("span", "edit");
+      [["spent", c.name + ".spent"], ["budget", c.name === "Saving" ? "goal" : c.name + ".budget"]].forEach(function (p) { // the Saving budget is the savings goal
+        var i = el("input"); i.type = "number"; i.inputMode = "decimal"; i.step = "any"; i.min = p[1] === "goal" ? 1 : 0;
+        i.value = form.elements[p[1]].value; i.setAttribute("aria-label", c.name + " " + p[0]);
+        i.addEventListener("input", function () { form.elements[p[1]].value = i.value; form.dispatchEvent(new Event("input")); });
+        pair.append(i);
+      });
+      row.insertBefore(pair, row.querySelector(".track"));
+      if (c.custom) {
+        var rm = el("button", "rm", "Remove " + c.name); rm.type = "button";
+        rm.addEventListener("click", function () { if (!confirm("Remove " + c.name + "?")) return; CATS.splice(CATS.indexOf(c), 1); form.dispatchEvent(new Event("input")); location.reload(); });
+        row.insertBefore(rm, row.querySelector(".track"));
+      }
+    });
+  });
+  // Add button under the budget rows: a new category of your own, starting at zero.
+  $("addCat").addEventListener("click", function () {
+    var name = (prompt("Name of the new category?") || "").trim().slice(0, 20);
+    if (!name) return;
+    if (CATS.some(function (c) { return c.name.toLowerCase() === name.toLowerCase(); })) { alert("You already have " + name + "."); return; }
+    fill();
+    CATS.push({ name: name, spent: 0, budget: 0, custom: true });
+    [["setSpent", ".spent"], ["setBudget", ".budget"]].forEach(function (p) { var f = field(name + p[1], name, 0); f.querySelector("input").value = 0; $(p[0]).append(f); });
+    form.dispatchEvent(new Event("input"));
     location.reload();
   });
 
