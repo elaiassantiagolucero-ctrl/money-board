@@ -283,6 +283,10 @@ body::after { content: ""; position: fixed; z-index: -1; width: 70vmax; height: 
 .motion .panel:not(.in) .tx li { transform: translateX(-14px); opacity: 0; }
 .bars { display: flex; align-items: flex-end; gap: 8px; height: 180px; }
 .bars[hidden] { display: none; }
+/* Activity tab: three totals in a row list. */
+.stats .goalrow { padding: 10px 0; border-top: 1px solid var(--line); align-items: center; }
+.stats b { font: 700 20px var(--display); font-variant-numeric: tabular-nums; }
+.tx li.note { display: block; color: var(--text-2); }
 /* Bank spending list: each payee with a category picker in the app's own look. */
 .tx select { grid-column: 2 / -1; margin-top: 6px; min-height: 40px; padding: 0 12px; border: 0; border-radius: 12px; background: var(--panel); color: var(--text); font: 600 15px var(--body); }
 .tx select:focus-visible { outline: 2px solid var(--blue); }
@@ -402,6 +406,27 @@ a.addrow { display: flex; align-items: center; justify-content: center; text-dec
     <ul class="tx" id="sortList"></ul>
   </section>
 
+  <section class="panel" data-in="activity" aria-label="Transactions summary">
+    <div class="cardhead"><h2>Summary</h2><span class="chip bankchip">Sample</span></div>
+    <div class="seg" id="actRange" role="group" aria-label="Time range"></div>
+    <div class="stats">
+      <div class="goalrow"><span class="sub">Money in</span><b class="up" id="actIn"></b></div>
+      <div class="goalrow"><span class="sub">Money out</span><b class="down" id="actOut"></b></div>
+      <div class="goalrow"><span class="sub">Left over</span><b id="actNet"></b></div>
+    </div>
+    <p class="sub" id="actNote"></p>
+  </section>
+
+  <section class="panel" data-in="activity" aria-label="Biggest places paid">
+    <h2>Where most of it went</h2>
+    <ul class="tx" id="actTop"></ul>
+  </section>
+
+  <section class="panel" data-in="activity" aria-label="Every transaction">
+    <h2>Every transaction</h2>
+    <ul class="tx" id="actAll"></ul>
+  </section>
+
   <section class="panel" data-in="markets" aria-label="Investments">
     <div class="cardhead"><h2>Investments</h2><span class="chip" id="invChip">Sample</span></div>
     <div class="goalrow"><span class="num" id="invTotal"></span><span class="sub" id="invSub">put in over 6 months</span></div>
@@ -423,6 +448,7 @@ a.addrow { display: flex; align-items: center; justify-content: center; text-dec
 <nav class="tabbar" aria-label="Sections">
   <button type="button" data-tab="home"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>Home</button>
   <button type="button" data-tab="spending"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>Spending</button>
+  <button type="button" data-tab="activity"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>Activity</button>
   <button type="button" data-tab="markets"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>Markets</button>
 </nav>
 
@@ -811,6 +837,54 @@ TX.forEach(function (t, i) {
   $("tx").append(li);
 });
 
+// Activity tab: totals, biggest places paid and the full list for a time range.
+// Pure: sums for the transactions at or after "from". Moving money between your own accounts is left out of in and out. txs: [{ t, amt, name }].
+function summarize(txs, from) {
+  var o = { inn: 0, out: 0, moved: 0, list: [], top: [] }, by = {};
+  txs.forEach(function (t) {
+    if (t.t < from) return;
+    o.list.push(t);
+    var k = payeeKey(t.name);
+    if (GUESS[0][1].test(k)) { o.moved++; return; }
+    if (t.amt > 0) { o.inn += t.amt; return; }
+    o.out -= t.amt;
+    var p = by[k] || (by[k] = { name: t.name, total: 0, n: 0 }); p.total -= t.amt; p.n++;
+  });
+  o.top = Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return b.total - a.total; }).slice(0, 5);
+  return o;
+}
+(function () {
+  var c = summarize([{ t: 5, amt: 100, name: "Pay" }, { t: 6, amt: -30, name: "Shop 1" }, { t: 7, amt: -10, name: "Shop 2" }, { t: 8, amt: -50, name: "Transfer to Savings" }, { t: 1, amt: -99, name: "Old" }], 5);
+  if (c.inn !== 100 || c.out !== 40 || c.moved !== 1 || c.list.length !== 4 || c.top.length !== 1 || c.top[0].total !== 40) console.error("Wallet self-check failed: summary");
+})();
+var cents = function (v) { return "$" + Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+var ALLTX = LINKED ? BTX : TX.map(function (t) { return { t: new Date(now.getFullYear(), now.getMonth(), now.getDate() - t.ago).getTime(), amt: t.amt, name: t.name }; });
+function drawActivity(from) {
+  var a = summarize(ALLTX, from), net = a.inn - a.out;
+  $("actIn").textContent = "+" + cents(a.inn); $("actOut").textContent = "-" + cents(a.out);
+  $("actNet").textContent = (net < 0 ? "-" : "+") + cents(net); $("actNet").className = net < 0 ? "down" : "up";
+  $("actNote").textContent = a.list.length + (a.list.length === 1 ? " transaction." : " transactions.") + (a.moved ? " " + a.moved + " of them moved money between your own accounts and are not counted as in or out." : "");
+  $("actTop").textContent = ""; $("actAll").textContent = "";
+  if (!a.top.length) $("actTop").append(el("li", "note", "Nothing paid in this time."));
+  a.top.forEach(function (p) {
+    var li = el("li"), ic = el("i", null, p.name.charAt(0).toUpperCase()); ic.setAttribute("aria-hidden", "true");
+    li.append(ic, el("b", null, p.name), el("span", "amt", cents(p.total)), el("span", "sub", p.n + (p.n === 1 ? " payment" : " payments") + (a.out ? ", " + Math.round(p.total / a.out * 100) + "% of money out" : "")));
+    $("actTop").append(li);
+  });
+  a.list.slice(0, 100).forEach(function (t) { // shortcut: shows the newest 100, add paging if a range ever holds more
+    var li = el("li"), ic = el("i", null, t.name.charAt(0).toUpperCase()); ic.setAttribute("aria-hidden", "true");
+    li.append(ic, el("b", null, t.name), el("span", "amt " + (t.amt > 0 ? "up" : "down"), (t.amt > 0 ? "+" : "-") + cents(t.amt)), el("span", "sub", new Date(t.t).toLocaleDateString("en-US", { month: "short", day: "numeric" })));
+    $("actAll").append(li);
+  });
+  if (a.list.length > 100) $("actAll").append(el("li", "note", "Showing the newest 100 of " + a.list.length + "."));
+}
+[["This month", m0], ["30 days", Date.now() - 30 * 864e5], ["All", 0]].forEach(function (r, i) {
+  var b = el("button", null, r[0]); b.type = "button"; b.setAttribute("aria-pressed", i === 0);
+  b.addEventListener("click", function () { $("actRange").querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", x === b); }); drawActivity(r[1]); });
+  $("actRange").append(b);
+});
+drawActivity(m0);
+
 // Investments: money put in per month, newest on the right. Tap a bar to pick that month.
 var INV = [200, 300, 400, 400, 500, 400], invMax = Math.max.apply(null, INV);
 $("invTotal").textContent = money(INV.reduce(function (s, v) { return s + v; }, 0));
@@ -879,7 +953,7 @@ document.querySelectorAll(".tile, .heat div, .nudges li").forEach(function (t, i
 </script>
 <script>
 // Settings sheet: pages that push in, like the iPhone Settings app. Every edit is saved to this browser's storage at once; Done redraws the board.
-var VERSION = 26;
+var VERSION = 27;
 addEventListener("keydown", function (e) { if (e.key === "Tab") document.documentElement.classList.add("keys"); });
 addEventListener("pointerdown", function () { document.documentElement.classList.remove("keys"); });
 (function () {
